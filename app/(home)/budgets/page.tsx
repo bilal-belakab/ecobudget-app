@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Lock,
   PieChart,
   Plus,
   RefreshCw,
@@ -51,6 +52,8 @@ export default function BudgetsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [threshold, setThreshold] = useState(80);
+  // First month the user can browse = month the account was created
+  const [minMonth, setMinMonth] = useState(currentMonth());
 
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -66,7 +69,17 @@ export default function BudgetsPage() {
 
   // The user's default alert threshold (e.g. 80) decides when a budget turns "warning"
   useEffect(() => {
-    setThreshold(getUser()?.default_alert_threshold ?? 80);
+    const user = getUser();
+    setThreshold(user?.default_alert_threshold ?? 80);
+
+    // "YYYY-MM" (local time) of the account creation date, from created_at
+    const created = (user as { created_at?: string } | null)?.created_at;
+    if (created) {
+      const d = new Date(created);
+      if (!Number.isNaN(d.getTime())) {
+        setMinMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      }
+    }
   }, []);
 
   // Expense categories only (for the "New budget" modal)
@@ -102,6 +115,10 @@ export default function BudgetsPage() {
 
   const all = budgets ?? [];
 
+  // Past months are read-only: no add / edit / delete
+  const isPastMonth = month < currentMonth();
+  const canGoBack = month > minMonth;
+
   const withStatus = useMemo(
     () => all.map((b) => ({ budget: b, status: getStatus(b, threshold) })),
     [all, threshold]
@@ -134,11 +151,13 @@ export default function BudgetsPage() {
         : { label: "On track", className: "border-green-200 bg-green-100 text-green-800" };
 
   function openCreate() {
+    if (isPastMonth) return;
     setEditing(null);
     setModalOpen(true);
   }
 
   async function openEdit(b: Budget) {
+    if (isPastMonth) return;
     setEditLoadingId(b.id);
     try {
       setEditing(await getBudgetById(b.id)); // latest version from the API
@@ -185,14 +204,16 @@ export default function BudgetsPage() {
             overspending.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-primary px-space-md text-on-primary shadow-md transition-all hover:bg-primary-container md:self-auto"
-        >
-          <Plus className="h-5 w-5" />
-          <span className="font-label-lg text-label-lg font-bold">New budget</span>
-        </button>
+        {!isPastMonth && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-primary px-space-md text-on-primary shadow-md transition-all hover:bg-primary-container md:self-auto"
+          >
+            <Plus className="h-5 w-5" />
+            <span className="font-label-lg text-label-lg font-bold">New budget</span>
+          </button>
+        )}
       </div>
 
       {/* Hero summary (only when there is at least one budget) */}
@@ -278,6 +299,13 @@ export default function BudgetsPage() {
         </div>
       )}
 
+      {isPastMonth && (
+        <div className="mb-space-sm flex items-center gap-2 rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
+          <Lock className="h-4 w-4 shrink-0" />
+          <span>{monthLabel(month)} is a past month: budgets are read-only.</span>
+        </div>
+      )}
+
       {/* Filter ribbon */}
       <div className="mb-space-md flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-sm px-space-md shadow-sm md:flex-row md:items-center">
         <div className="flex items-center gap-space-xs overflow-x-auto pb-1 md:pb-0">
@@ -314,8 +342,9 @@ export default function BudgetsPage() {
             <button
               type="button"
               aria-label="Previous month"
-              onClick={() => setMonth((m) => shiftMonth(m, -1))}
-              className="flex h-9 w-8 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+              onClick={() => canGoBack && setMonth((m) => shiftMonth(m, -1))}
+              disabled={!canGoBack}
+              className="flex h-9 w-8 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -377,16 +406,20 @@ export default function BudgetsPage() {
               No budgets in {monthLabel(month)}
             </h2>
             <p className="mx-auto mb-space-xl max-w-md font-body-lg text-body-lg text-on-surface-variant">
-              Set a monthly limit for a category to track your spending
+              {isPastMonth
+                ? "Past months can't be changed, so budgets can't be added here."
+                : "Set a monthly limit for a category to track your spending"}
             </p>
-            <button
-              type="button"
-              onClick={openCreate}
-              className="group inline-flex items-center justify-center gap-space-sm rounded-lg bg-primary px-space-xl py-3.5 font-label-lg text-label-lg font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
-            >
-              <PieChart className="h-5 w-5 transition-transform group-hover:scale-110" />
-              <span>Create your first budget</span>
-            </button>
+            {!isPastMonth && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="group inline-flex items-center justify-center gap-space-sm rounded-lg bg-primary px-space-xl py-3.5 font-label-lg text-label-lg font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
+              >
+                <PieChart className="h-5 w-5 transition-transform group-hover:scale-110" />
+                <span>Create your first budget</span>
+              </button>
+            )}
           </div>
         </div>
       ) : visible.length === 0 ? (
@@ -417,8 +450,10 @@ export default function BudgetsPage() {
               budget={budget}
               status={status}
               editing={editLoadingId === budget.id}
+              readOnly={isPastMonth}
               onEdit={openEdit}
               onDelete={(b) => {
+                if (isPastMonth) return;
                 setDeleteError(null);
                 setDeleteTarget(b);
               }}
