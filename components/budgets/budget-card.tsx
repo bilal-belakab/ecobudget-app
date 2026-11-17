@@ -44,9 +44,11 @@ type BudgetCardProps = {
 };
 
 export function BudgetCard({ budget, status, onEdit, onDelete, editing }: BudgetCardProps) {
-  const s = STYLES[status];
   const pct = Math.round(budget.percentage);
   const width = Math.max(0, Math.min(100, budget.percentage));
+  // A full budget (100%) is shown as red, not only once it is exceeded
+  const isFull = budget.remaining <= 0 || budget.percentage >= 100;
+  const s = STYLES[isFull ? "exceeded" : status];
 
   return (
     <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-space-md shadow-sm transition-all hover:shadow-md">

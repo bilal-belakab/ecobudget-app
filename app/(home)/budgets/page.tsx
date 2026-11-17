@@ -264,7 +264,11 @@ export default function BudgetsPage() {
               <div className="h-4 w-full overflow-hidden rounded-full bg-surface-container p-0.5">
                 <div
                   className={`h-full rounded-full shadow-sm transition-all duration-500 ${
-                    totalRemaining < 0 ? "bg-error" : "bg-primary"
+                    overallPct >= 100
+                      ? "bg-error"
+                      : overallPct >= threshold
+                        ? "bg-amber-500"
+                        : "bg-primary"
                   }`}
                   style={{ width: `${Math.min(100, overallPct)}%` }}
                 />
