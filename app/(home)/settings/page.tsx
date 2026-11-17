@@ -1,0 +1,854 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Banknote,
+  Briefcase,
+  Bus,
+  Car,
+  Check,
+  CheckCircle2,
+  Coffee,
+  Droplet,
+  Dumbbell,
+  Film,
+  Fuel,
+  Gamepad2,
+  Gift,
+  GraduationCap,
+  HeartPulse,
+  Home,
+  Loader2,
+  Lock,
+  PawPrint,
+  Pencil,
+  PiggyBank,
+  Plane,
+  Plus,
+  Shirt,
+  ShoppingBag,
+  ShoppingCart,
+  Tag,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  Utensils,
+  Wallet,
+  Wifi,
+  X,
+  Zap,
+  AlertTriangle,
+  type LucideIcon,
+} from "lucide-react";
+
+import {
+  createCategory,
+  deleteCategory,
+  getCategories,
+  updateCategory,
+  type CategoryPayload,
+} from "@/lib/api/categories";
+import { getErrorMessage } from "@/lib/api/client";
+import { getCurrentUser, updateCurrentUser, type User } from "@/lib/api/users";
+import type { Category } from "@/types/finance";
+
+/* -------------------------------------------------------------------------- */
+/*  Config & types                                                            */
+/* -------------------------------------------------------------------------- */
+
+type CategoryType = Category["type"];
+
+/** Icon names match the `icon` field stored by the API (lucide kebab-case). */
+const ICONS: Record<string, LucideIcon> = {
+  "shopping-cart": ShoppingCart,
+  utensils: Utensils,
+  coffee: Coffee,
+  car: Car,
+  bus: Bus,
+  fuel: Fuel,
+  plane: Plane,
+  home: Home,
+  zap: Zap,
+  droplet: Droplet,
+  wifi: Wifi,
+  "heart-pulse": HeartPulse,
+  "graduation-cap": GraduationCap,
+  dumbbell: Dumbbell,
+  film: Film,
+  "gamepad-2": Gamepad2,
+  "shopping-bag": ShoppingBag,
+  shirt: Shirt,
+  banknote: Banknote,
+  "piggy-bank": PiggyBank,
+  briefcase: Briefcase,
+  wallet: Wallet,
+  gift: Gift,
+  "paw-print": PawPrint,
+};
+
+const ICON_NAMES = Object.keys(ICONS);
+
+const COLORS: { hex: string; name: string }[] = [
+  { hex: "#16A34A", name: "Green" },
+  { hex: "#2563EB", name: "Blue" },
+  { hex: "#F59E0B", name: "Amber" },
+  { hex: "#EF4444", name: "Red" },
+  { hex: "#8B5CF6", name: "Violet" },
+  { hex: "#00685F", name: "Teal" },
+  { hex: "#EC4899", name: "Pink" },
+  { hex: "#64748B", name: "Slate" },
+];
+
+const NAME_MAX = 40;
+
+/* -------------------------------------------------------------------------- */
+/*  Small shared pieces                                                       */
+/* -------------------------------------------------------------------------- */
+
+function CategoryIcon({ name, className }: { name: string; className?: string }) {
+  const Icon = ICONS[name] ?? Tag;
+  return <Icon className={className} />;
+}
+
+function TypePill({ type }: { type: CategoryType }) {
+  return type === "income" ? (
+    <span className="px-2 py-0.5 rounded-full bg-secondary-fixed/50 text-on-secondary-fixed-variant font-label-sm text-label-sm font-semibold">
+      Income
+    </span>
+  ) : (
+    <span className="px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+      Expense
+    </span>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Profile section                                                           */
+/* -------------------------------------------------------------------------- */
+
+function ProfileSection() {
+  const [user, setUser] = useState<User | null>(null);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentUser()
+      .then((u) => {
+        if (cancelled) return;
+        setUser(u);
+        setFullName(u.full_name);
+        setEmail(u.email);
+      })
+      .catch((e) => !cancelled && setError(getErrorMessage(e, "Could not load your profile.")))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const dirty = user !== null && (fullName.trim() !== user.full_name || email.trim() !== user.email);
+  const valid = fullName.trim().length > 0 && /^\S+@\S+\.\S+$/.test(email.trim());
+
+  const handleSave = async () => {
+    if (!dirty || !valid) return;
+    setSaving(true);
+    setError(null);
+    setSaved(false);
+    try {
+      // Currency is always DZD in this project, so only name and email are sent.
+      const updated = await updateCurrentUser({
+        full_name: fullName.trim(),
+        email: email.trim(),
+      });
+      setUser(updated);
+      setFullName(updated.full_name);
+      setEmail(updated.email);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (e) {
+      setError(getErrorMessage(e, "Could not save your changes."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const initial = (user?.full_name ?? fullName).trim().charAt(0).toUpperCase() || "?";
+
+  return (
+    <section
+      className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-surface-container-low"
+      id="profile"
+    >
+      <div className="pb-space-md mb-space-md border-b border-surface-container-low">
+        <h2 className="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight">Profile</h2>
+        <p className="font-body-sm text-body-sm text-outline mt-0.5">Personal information and credentials</p>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 text-outline py-6">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          <span className="font-body-sm text-body-sm">Loading your profile…</span>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-space-md mb-space-lg">
+            <div className="w-16 h-16 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-2xl select-none flex-shrink-0">
+              {initial}
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface truncate">
+                {user?.full_name}
+              </h3>
+              <p className="font-body-sm text-body-sm text-outline truncate">{user?.email}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="full-name"
+                className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold"
+              >
+                Full Name
+              </label>
+              <input
+                id="full-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="email"
+                className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold"
+              >
+                Email Address
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-space-md mt-space-lg pt-space-md border-t border-surface-container-low">
+            {error && (
+              <span className="mr-auto flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
+                <AlertTriangle className="w-4 h-4" />
+                {error}
+              </span>
+            )}
+            {saved && !error && (
+              <span className="mr-auto flex items-center gap-1.5 text-primary font-label-md text-label-md font-semibold">
+                <CheckCircle2 className="w-4 h-4" />
+                Changes saved
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!dirty || !valid || saving}
+              className="px-5 py-2.5 rounded-lg bg-primary hover:bg-[#005049] text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+            >
+              {saving ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Check className="w-[18px] h-[18px]" />}
+              Save Changes
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Category modal (create + edit)                                            */
+/* -------------------------------------------------------------------------- */
+
+interface CategoryModalProps {
+  category: Category | null; // null = create
+  existing: Category[];
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalProps) {
+  const isEdit = category !== null;
+  const [name, setName] = useState(category?.name ?? "");
+  const [type, setType] = useState<CategoryType>(category?.type ?? "expense");
+  const [icon, setIcon] = useState(category?.icon ?? "shopping-bag");
+  const [color, setColor] = useState((category?.color ?? "#00685F").toUpperCase());
+  const [touched, setTouched] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const trimmed = name.trim();
+  const duplicate = existing.some(
+    (c) => c.id !== category?.id && c.type === type && c.name.trim().toLowerCase() === trimmed.toLowerCase(),
+  );
+  const nameError = !touched
+    ? null
+    : trimmed.length === 0
+      ? "Category name is required"
+      : duplicate
+        ? "This category already exists"
+        : null;
+
+  const colorName = COLORS.find((c) => c.hex === color)?.name ?? "Custom";
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const handleSave = async () => {
+    setTouched(true);
+    setServerError(null);
+    if (trimmed.length === 0 || duplicate) return;
+
+    const payload: CategoryPayload = { name: trimmed, type, icon, color };
+    setSaving(true);
+    try {
+      if (isEdit) {
+        await updateCategory(category.id, payload);
+      } else {
+        await createCategory(payload);
+      }
+      onSaved();
+    } catch (e) {
+      setServerError(getErrorMessage(e, "Could not save the category."));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-inverse-surface/40 backdrop-blur-sm overflow-y-auto"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="category-modal-title"
+    >
+      <div className="relative w-full max-w-[560px] bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden my-auto">
+        <div className="h-1.5 w-full bg-gradient-to-r from-primary via-primary-container to-secondary" />
+        <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div className="flex flex-col">
+              <h2
+                id="category-modal-title"
+                className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight"
+              >
+                {isEdit ? "Edit category" : "New category"}
+              </h2>
+              <p className="font-body-sm text-body-sm text-outline mt-0.5">
+                Choose a name, an icon and a color for this category.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              title="Close"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-low transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Live preview */}
+          <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container-low/70 flex items-center gap-3.5">
+            <div
+              className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-sm transition-colors duration-300 flex-shrink-0"
+              style={{ backgroundColor: color }}
+            >
+              <CategoryIcon name={icon} className="w-[26px] h-[26px]" />
+            </div>
+            <div className="flex flex-col min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h4 className="font-headline-sm text-headline-sm font-bold text-on-surface truncate">
+                  {trimmed || "Category name"}
+                </h4>
+                <span
+                  className={`px-2 py-0.5 rounded-md font-label-sm text-label-sm font-bold shadow-sm ${
+                    type === "income"
+                      ? "bg-secondary-container text-on-secondary-container"
+                      : "bg-surface-container-lowest text-primary"
+                  }`}
+                >
+                  {type === "income" ? "Income" : "Expense"}
+                </span>
+              </div>
+              <p className="font-body-sm text-body-sm text-outline truncate mt-0.5">
+                This is how it will appear in budgets and transactions
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 sm:gap-5">
+            {/* Name */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="category-name-input"
+                  className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold flex items-center gap-1"
+                >
+                  Category Name <span className="text-error font-bold">*</span>
+                </label>
+                <span className="font-label-sm text-label-sm text-outline">
+                  {name.length}/{NAME_MAX}
+                </span>
+              </div>
+              <div className="relative">
+                <input
+                  id="category-name-input"
+                  type="text"
+                  value={name}
+                  maxLength={NAME_MAX}
+                  autoFocus
+                  placeholder="e.g., Restaurants, Subscriptions"
+                  onChange={(e) => setName(e.target.value)}
+                  onBlur={() => setTouched(true)}
+                  className={`w-full h-11 px-3.5 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm transition-all outline-none border focus:ring-2 placeholder:text-outline/60 ${
+                    nameError
+                      ? "border-error focus:border-error focus:ring-error/20"
+                      : "border-outline-variant/60 focus:border-primary focus:ring-primary/20"
+                  }`}
+                />
+                {nameError && (
+                  <AlertTriangle className="w-5 h-5 text-error absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                )}
+              </div>
+              {nameError && (
+                <div className="flex items-center gap-1.5 text-error mt-0.5">
+                  <span className="font-label-sm text-label-sm font-semibold">{nameError}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Type */}
+            <div className="flex flex-col gap-1.5">
+              <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">
+                Transaction Type
+              </span>
+              <div className="grid grid-cols-2 p-1 bg-surface-container-low rounded-xl" role="radiogroup">
+                {(["expense", "income"] as const).map((t) => {
+                  const active = type === t;
+                  const Icon = t === "expense" ? TrendingDown : TrendingUp;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setType(t)}
+                      className={`py-2 rounded-lg font-label-md text-label-md transition-all flex items-center justify-center gap-1.5 ${
+                        active
+                          ? "font-bold shadow-sm bg-surface-container-lowest text-on-surface"
+                          : "font-medium text-outline hover:text-on-surface"
+                      }`}
+                    >
+                      <Icon className={`w-[18px] h-[18px] ${t === "expense" ? "text-error" : "text-primary"}`} />
+                      {t === "expense" ? "Expense" : "Income"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Icon picker */}
+            <div className="flex flex-col gap-2">
+              <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">
+                Select Icon
+              </span>
+              <div className="grid grid-cols-6 gap-2 p-2.5 bg-surface-container-low/60 rounded-2xl max-h-[178px] overflow-y-auto">
+                {ICON_NAMES.map((n) => {
+                  const active = icon === n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      title={n}
+                      aria-pressed={active}
+                      onClick={() => setIcon(n)}
+                      className={`aspect-square rounded-xl flex items-center justify-center transition-all ${
+                        active
+                          ? "bg-primary text-on-primary shadow-sm scale-105"
+                          : "bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:scale-105"
+                      }`}
+                    >
+                      <CategoryIcon name={n} className="w-5 h-5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Color swatches */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">
+                  Category Color
+                </span>
+                <span className="font-label-sm text-label-sm text-primary font-semibold">{colorName}</span>
+              </div>
+              <div className="flex items-center justify-between p-2.5 bg-surface-container-low/60 rounded-2xl gap-2 overflow-x-auto">
+                {COLORS.map((c) => {
+                  const active = color === c.hex;
+                  return (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      title={c.name}
+                      aria-pressed={active}
+                      onClick={() => setColor(c.hex)}
+                      className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 shrink-0 ${
+                        active ? "ring-2 ring-offset-2 ring-primary scale-105" : ""
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                    >
+                      <Check className={`w-[18px] h-[18px] text-white ${active ? "opacity-100" : "opacity-0"}`} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {serverError && (
+            <div className="flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
+              <AlertTriangle className="w-4 h-4" />
+              {serverError}
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-surface-container-low">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2.5 rounded-xl font-label-lg text-label-lg font-semibold text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="px-6 py-2.5 rounded-xl font-label-lg text-label-lg font-semibold bg-primary hover:bg-[#005049] text-on-primary shadow-sm flex items-center gap-2 transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+            >
+              {saving ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <CheckCircle2 className="w-[18px] h-[18px]" />}
+              {isEdit ? "Save changes" : "Save category"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Delete confirmation                                                       */
+/* -------------------------------------------------------------------------- */
+
+function DeleteDialog({
+  category,
+  onClose,
+  onDeleted,
+}: {
+  category: Category;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteCategory(category.id);
+      onDeleted();
+    } catch (e) {
+      setError(getErrorMessage(e, "Could not delete the category."));
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm flex items-center justify-center p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      role="alertdialog"
+      aria-modal="true"
+    >
+      <div className="bg-surface-container-lowest rounded-2xl w-full max-w-sm shadow-xl border border-surface-container overflow-hidden">
+        <div className="p-space-lg flex flex-col gap-space-md">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface">Delete category</h3>
+          </div>
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            Delete <span className="font-bold text-on-surface">{category.name}</span>? This can’t be undone.
+          </p>
+          {error && (
+            <div className="flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
+              <AlertTriangle className="w-4 h-4" />
+              {error}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-end gap-space-sm px-space-lg py-space-md bg-surface-container-low/50 border-t border-surface-container-low">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="px-5 py-2 rounded-lg bg-error hover:bg-[#93000a] text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
+          >
+            {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Categories section                                                        */
+/* -------------------------------------------------------------------------- */
+
+type Filter = "all" | CategoryType;
+
+function CategoriesSection() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [modal, setModal] = useState<{ open: boolean; category: Category | null }>({
+    open: false,
+    category: null,
+  });
+  const [toDelete, setToDelete] = useState<Category | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const all = await getCategories();
+      // keep expenses grouped before income
+      setCategories([
+        ...all.filter((c) => c.type === "expense"),
+        ...all.filter((c) => c.type === "income"),
+      ]);
+    } catch (e) {
+      setError(getErrorMessage(e, "Could not load categories."));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const visible = useMemo(
+    () => (filter === "all" ? categories : categories.filter((c) => c.type === filter)),
+    [categories, filter],
+  );
+
+  const closeModal = () => setModal({ open: false, category: null });
+
+  return (
+    <section
+      className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-surface-container-low"
+      id="categories"
+    >
+      <div className="flex items-center justify-between gap-space-md pb-space-md mb-space-md border-b border-surface-container-low">
+        <div>
+          <h2 className="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight">Categories</h2>
+          <p className="font-body-sm text-body-sm text-outline mt-0.5">Organize your transactions.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setModal({ open: true, category: null })}
+          className="px-3.5 py-2 rounded-lg bg-primary hover:bg-[#005049] text-on-primary font-label-md text-label-md font-semibold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 shrink-0"
+        >
+          <Plus className="w-[18px] h-[18px]" />
+          Add category
+        </button>
+      </div>
+
+      {/* Filter */}
+      <div className="grid grid-cols-3 p-1 bg-surface-container-low rounded-xl w-full sm:w-fit mb-space-md" role="tablist">
+        {(["all", "expense", "income"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            role="tab"
+            aria-selected={filter === f}
+            onClick={() => setFilter(f)}
+            className={`px-4 py-1.5 rounded-lg font-label-md text-label-md transition-all capitalize ${
+              filter === f
+                ? "bg-surface-container-lowest text-primary font-bold shadow-sm"
+                : "text-outline font-medium hover:text-on-surface"
+            }`}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 text-outline py-6">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          <span className="font-body-sm text-body-sm">Loading categories…</span>
+        </div>
+      ) : error ? (
+        <div className="flex items-center gap-3 py-4 text-error">
+          <AlertTriangle className="w-5 h-5" />
+          <span className="font-body-sm text-body-sm font-semibold">{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              load();
+            }}
+            className="ml-auto px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-colors"
+          >
+            Try again
+          </button>
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="py-8 text-center">
+          <p className="font-body-md text-body-md text-on-surface-variant">No categories here yet.</p>
+          <button
+            type="button"
+            onClick={() => setModal({ open: true, category: null })}
+            className="mt-2 font-label-lg text-label-lg font-semibold text-primary hover:underline"
+          >
+            Add your first category
+          </button>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="text-outline font-label-sm text-label-sm uppercase tracking-wider border-b border-surface-container-low">
+                <th className="pb-2.5 font-semibold">Name</th>
+                <th className="pb-2.5 font-semibold">Type</th>
+                <th className="pb-2.5 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-surface-container-low font-body-sm text-body-sm">
+              {visible.map((c) => (
+                <tr key={c.id} className="hover:bg-surface-container-low/40 transition-colors">
+                  <td className="py-3 pr-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0"
+                        style={{ backgroundColor: c.color }}
+                      >
+                        <CategoryIcon name={c.icon} className="w-[18px] h-[18px]" />
+                      </span>
+                      <span className="font-bold text-on-surface">{c.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-3">
+                    <TypePill type={c.type} />
+                  </td>
+                  <td className="py-3 text-right">
+                    {c.is_default ? (
+                      <span className="inline-flex items-center justify-end" title="Default category (locked)">
+                        <Lock className="w-[18px] h-[18px] text-outline" />
+                      </span>
+                    ) : (
+                      <div className="inline-flex items-center gap-1 justify-end">
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => setModal({ open: true, category: c })}
+                          className="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors"
+                        >
+                          <Pencil className="w-[17px] h-[17px]" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete"
+                          onClick={() => setToDelete(c)}
+                          className="p-1 rounded text-outline hover:text-error hover:bg-error-container/30 transition-colors"
+                        >
+                          <Trash2 className="w-[17px] h-[17px]" />
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {modal.open && (
+        <CategoryModal
+          category={modal.category}
+          existing={categories}
+          onClose={closeModal}
+          onSaved={() => {
+            closeModal();
+            load();
+          }}
+        />
+      )}
+
+      {toDelete && (
+        <DeleteDialog
+          category={toDelete}
+          onClose={() => setToDelete(null)}
+          onDeleted={() => {
+            setToDelete(null);
+            load();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export default function SettingsPage() {
+  return (
+    <div className="w-full max-w-3xl mx-auto pt-4 flex flex-col gap-space-lg">
+      <div className="pb-space-sm border-b border-surface-container">
+        <h1 className="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Settings</h1>
+        <p className="font-body-md text-body-md text-on-surface-variant mt-1">
+          Manage your account and preferences.
+        </p>
+      </div>
+
+      <ProfileSection />
+      <CategoriesSection />
+    </div>
+  );
+}

@@ -1,7 +1,39 @@
 import { api } from "@/lib/api/client";
 import type { Category } from "@/types/finance";
 
-export async function getCategories(): Promise<Category[]> {
-  const { data } = await api.get<Category[]>("/categories");
+export interface CategoryPayload {
+  name: string;
+  type: Category["type"];
+  icon: string;
+  color: string;
+}
+
+/** No argument = all categories (used by the transactions page). */
+export async function getCategories(type?: Category["type"]): Promise<Category[]> {
+  const { data } = await api.get<Category[]>("/categories", {
+    params: type ? { type } : undefined,
+  });
   return data;
+}
+
+export async function getCategoryById(id: string): Promise<Category> {
+  const { data } = await api.get<Category>(`/categories/${id}`);
+  return data;
+}
+
+export async function createCategory(payload: CategoryPayload): Promise<Category> {
+  const { data } = await api.post<Category>("/categories", payload);
+  return data;
+}
+
+export async function updateCategory(
+  id: string,
+  payload: CategoryPayload
+): Promise<Category> {
+  const { data } = await api.put<Category>(`/categories/${id}`, payload);
+  return data;
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  await api.delete(`/categories/${id}`);
 }
