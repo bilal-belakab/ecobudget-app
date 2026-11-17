@@ -33,7 +33,7 @@ export async function updateCategory(
   id: string,
   payload: CategoryPayload
 ): Promise<Category> {
-  const { data } = await api.put<Category>(`/categories/${id}`, payload);
+  const { data } = await api.patch<Category>(`/categories/${id}`, payload);
   return data;
 }
 

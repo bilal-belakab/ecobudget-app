@@ -22,6 +22,6 @@ export async function updateCurrentUser(payload: {
   full_name: string;
   email: string;
 }): Promise<User> {
-  const { data } = await api.put<User>("/users/me", payload);
+  const { data } = await api.patch<User>("/users/me", payload);
   return data;
 }

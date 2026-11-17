@@ -36,7 +36,7 @@ export async function updateTransaction(
   id: string,
   payload: TransactionPayload
 ): Promise<Transaction> {
-  const { data } = await api.put<Transaction>(`/transactions/${id}`, payload);
+  const { data } = await api.patch<Transaction>(`/transactions/${id}`, payload);
   return data;
 }
 
