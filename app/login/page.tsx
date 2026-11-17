@@ -2,12 +2,16 @@
 
 import { FormEvent, ReactNode, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Leaf, Loader2, Lock, Mail } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getErrorMessage } from "@/lib/api/client";
+import { login } from "@/lib/api/auth";
+import { saveSession } from "@/lib/auth";
 
 type Status = "idle" | "loading" | "error";
 
@@ -23,16 +27,18 @@ function FieldError({ children }: { children: ReactNode }) {
 }
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [emailInvalid, setEmailInvalid] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const loading = status === "loading";
   const authError = status === "error";
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!EMAIL_REGEX.test(email)) {
@@ -44,10 +50,15 @@ export default function LoginPage() {
     setEmailInvalid(false);
     setStatus("loading");
 
-    // TODO: replace this mock with your real auth call, e.g.
-    // const res = await signIn("credentials", { email, password, redirect: false });
-    // if (res?.ok) router.push("/dashboard"); else setStatus("error");
-    setTimeout(() => setStatus("error"), 1500);
+    try {
+      const { user, token } = await login(email, password);
+      if (!token) throw new Error("No token returned by the server");
+      saveSession(token, user);
+      router.replace("/transactions");    //####################################
+    } catch (err) {
+      setErrorMsg(getErrorMessage(err, "Incorrect email or password. Please try again."));
+      setStatus("error");
+    }
   }
 
   return (
@@ -80,9 +91,7 @@ export default function LoginPage() {
               className="mb-6 rounded-xl border-red-100 bg-red-50 text-red-600"
             >
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle className="text-xs font-semibold">
-                Incorrect email or password. Please try again.
-              </AlertTitle>
+              <AlertTitle className="text-xs font-semibold">{errorMsg}</AlertTitle>
               <AlertDescription className="text-[11px] text-red-500">
                 Make sure caps lock is off or reset your credentials.
               </AlertDescription>

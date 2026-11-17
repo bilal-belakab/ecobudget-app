@@ -1,0 +1,382 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Loader2,
+  Plus,
+  Save,
+  X,
+} from "lucide-react";
+
+import { CategoryIcon } from "@/components/transactions/category-icon";
+import { createTransaction, updateTransaction } from "@/lib/api/transactions";
+import { getErrorMessage } from "@/lib/api/client";
+import type { Category, Transaction, TransactionType } from "@/types/finance";
+
+const QUICK_AMOUNTS = [500, 1000, 2500, 5000];
+
+type Errors = {
+  amount?: string;
+  description?: string;
+  category?: string;
+};
+
+type TransactionModalProps = {
+  open: boolean;
+  categories: Category[];
+  /** null = create mode, a transaction = edit mode */
+  transaction: Transaction | null;
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+const labelClass =
+  "font-label-md text-label-md uppercase tracking-wider text-outline";
+const fieldClass =
+  "h-11 w-full rounded-lg bg-surface-container-low px-space-md font-body-md text-body-md text-on-surface shadow-sm outline-none transition-all placeholder:text-outline/70 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20";
+
+export function TransactionModal({
+  open,
+  categories,
+  transaction,
+  onClose,
+  onSaved,
+}: TransactionModalProps) {
+  const isEdit = transaction !== null;
+
+  const [type, setType] = useState<TransactionType>("expense");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Reset / prefill every time the modal opens
+  useEffect(() => {
+    if (!open) return;
+    if (transaction) {
+      setType(transaction.type);
+      setAmount(String(Number(transaction.amount)));
+      setDescription(transaction.description);
+      setCategoryId(transaction.category.id);
+    } else {
+      setType("expense");
+      setAmount("");
+      setDescription("");
+      setCategoryId("");
+    }
+    setErrors({});
+    setApiError(null);
+    setSaving(false);
+  }, [open, transaction]);
+
+  // Close on Escape
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !saving && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, saving, onClose]);
+
+  const typeCategories = useMemo(
+    () => categories.filter((c) => c.type === type),
+    [categories, type]
+  );
+
+  function changeType(next: TransactionType) {
+    setType(next);
+    // the selected category must match the type
+    const stillValid = categories.some((c) => c.id === categoryId && c.type === next);
+    if (!stillValid) setCategoryId("");
+  }
+
+  function handleAmountChange(raw: string) {
+    let v = raw.replace(/[^\d.]/g, "");
+    const firstDot = v.indexOf(".");
+    if (firstDot !== -1) {
+      v = v.slice(0, firstDot + 1) + v.slice(firstDot + 1).replace(/\./g, "");
+      const [i, d] = v.split(".");
+      v = `${i}.${d.slice(0, 2)}`;
+    }
+    setAmount(v);
+    if (errors.amount) setErrors((e) => ({ ...e, amount: undefined }));
+  }
+
+  function validate(): Errors {
+    const next: Errors = {};
+    const n = Number(amount);
+    if (!amount || Number.isNaN(n) || n <= 0) {
+      next.amount = "Please enter an amount greater than 0";
+    }
+    if (!description.trim()) next.description = "Please enter a description";
+    if (!categoryId) next.category = "Please choose a category";
+    return next;
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const next = validate();
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setSaving(true);
+    setApiError(null);
+    try {
+      const payload = {
+        type,
+        amount: Number(amount),
+        description: description.trim(),
+        payment_method: "cash", // the app only supports cash
+        category_id: categoryId,
+      };
+      if (transaction) {
+        await updateTransaction(transaction.id, payload);
+      } else {
+        await createTransaction(payload);
+      }
+      onSaved();
+      onClose();
+    } catch (err) {
+      setApiError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!open) return null;
+
+  const amountError = !!errors.amount;
+  const selectedCategory = typeCategories.find((c) => c.id === categoryId);
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-inverse-surface/40 p-space-md backdrop-blur-md"
+      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="my-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between px-space-lg pb-space-sm pt-space-lg">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-headline-md text-headline-md tracking-tight text-on-surface">
+              {isEdit ? "Edit Transaction" : "Add Transaction"}
+            </h2>
+            <p className="font-body-sm text-body-sm text-outline">
+              {isEdit
+                ? "Update this entry in your EcoBudget ledger"
+                : "Record a new cashflow entry into your EcoBudget ledger"}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close dialog"
+            onClick={onClose}
+            disabled={saving}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-space-md p-space-lg">
+          {/* Expense / Income toggle */}
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-container p-1">
+            <button
+              type="button"
+              onClick={() => changeType("expense")}
+              className={`flex items-center justify-center gap-space-xs rounded-md px-space-md py-2 font-label-lg text-label-lg transition-all ${
+                type === "expense"
+                  ? "bg-surface-container-lowest text-error shadow-sm"
+                  : "text-on-surface-variant hover:bg-surface-container-lowest/50 hover:text-on-surface"
+              }`}
+            >
+              <ArrowDown className="h-4 w-4" />
+              <span>Expense</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => changeType("income")}
+              className={`flex items-center justify-center gap-space-xs rounded-md px-space-md py-2 font-label-lg text-label-lg transition-all ${
+                type === "income"
+                  ? "bg-surface-container-lowest text-primary shadow-sm"
+                  : "text-on-surface-variant hover:bg-surface-container-lowest/50 hover:text-on-surface"
+              }`}
+            >
+              <ArrowUp className="h-4 w-4" />
+              <span>Income</span>
+            </button>
+          </div>
+
+          {/* Amount */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="transaction-amount" className={labelClass}>
+              Amount *
+            </label>
+            <div
+              className={`relative flex items-center rounded-xl px-space-md py-space-sm shadow-inner transition-all ${
+                amountError
+                  ? "bg-error-container/20 ring-2 ring-error"
+                  : "bg-surface-container-low focus-within:ring-2 focus-within:ring-primary/30"
+              }`}
+            >
+              <input
+                id="transaction-amount"
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => handleAmountChange(e.target.value)}
+                className={`w-full bg-transparent text-left font-metric-tabular text-headline-display tabular-nums tracking-tight outline-none ${
+                  amountError
+                    ? "text-error caret-error placeholder:text-error/40"
+                    : "text-on-surface placeholder:text-outline/40"
+                }`}
+              />
+              <span
+                className={`pl-space-sm pr-1 font-headline-sm text-headline-sm font-bold tracking-tight ${
+                  amountError ? "text-error" : "text-outline"
+                }`}
+              >
+                DZD
+              </span>
+            </div>
+
+            {errors.amount && (
+              <div className="flex items-center gap-1.5 px-1 text-error">
+                <AlertCircle className="h-4 w-4" />
+                <span className="font-body-sm text-body-sm font-medium">{errors.amount}</span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pt-1">
+              {QUICK_AMOUNTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => handleAmountChange(String(q))}
+                  className="whitespace-nowrap rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tracking-normal text-on-surface-variant transition-colors hover:bg-surface-container-high"
+                >
+                  {q.toLocaleString("fr-FR").replace(/\s/g, " ")} DZD
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="transaction-description" className={labelClass}>
+                Description *
+              </label>
+              <span className="font-label-sm text-label-sm text-outline">
+                {description.length}/140
+              </span>
+            </div>
+            <input
+              id="transaction-description"
+              type="text"
+              maxLength={140}
+              placeholder="e.g., Carrefour Market, Electric Bill, Salary"
+              value={description}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (errors.description) setErrors((er) => ({ ...er, description: undefined }));
+              }}
+              className={`${fieldClass} ${errors.description ? "ring-2 ring-error" : ""}`}
+            />
+            {errors.description && (
+              <div className="flex items-center gap-1.5 px-1 text-error">
+                <AlertCircle className="h-4 w-4" />
+                <span className="font-body-sm text-body-sm font-medium">{errors.description}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Category */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="transaction-category" className={labelClass}>
+              Category *
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-space-md top-1/2 -translate-y-1/2">
+                {selectedCategory ? (
+                  <CategoryIcon name={selectedCategory.icon} className="h-5 w-5" />
+                ) : null}
+              </span>
+              <select
+                id="transaction-category"
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  if (errors.category) setErrors((er) => ({ ...er, category: undefined }));
+                }}
+                style={selectedCategory ? { color: selectedCategory.color } : undefined}
+                className={`${fieldClass} appearance-none pr-10 font-label-lg text-label-lg ${
+                  selectedCategory ? "pl-11" : ""
+                } ${errors.category ? "ring-2 ring-error" : ""}`}
+              >
+                <option value="" disabled>
+                  Select category
+                </option>
+                {typeCategories.map((c) => (
+                  <option key={c.id} value={c.id} className="text-on-surface">
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-space-md top-1/2 h-5 w-5 -translate-y-1/2 text-outline" />
+            </div>
+            {errors.category && (
+              <div className="flex items-center gap-1.5 px-1 text-error">
+                <AlertCircle className="h-4 w-4" />
+                <span className="font-body-sm text-body-sm font-medium">{errors.category}</span>
+              </div>
+            )}
+          </div>
+
+          {apiError && (
+            <div className="flex items-center gap-2 rounded-lg bg-error-container/40 px-space-md py-space-sm text-error">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span className="font-body-sm text-body-sm font-medium">{apiError}</span>
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="mt-space-xs flex items-center justify-end gap-space-sm pt-space-sm">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="rounded-lg bg-surface-container px-space-md py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center gap-space-xs rounded-lg bg-primary px-space-lg py-2.5 font-label-lg text-label-lg text-on-primary shadow-md transition-all hover:bg-primary-container active:scale-[0.98] disabled:cursor-wait disabled:opacity-80"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : isEdit ? (
+                <Save className="h-4 w-4" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+              <span>{isEdit ? "Save changes" : "Save Transaction"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

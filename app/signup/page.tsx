@@ -2,6 +2,7 @@
 
 import { FormEvent, ReactNode, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Eye,
@@ -17,6 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getErrorMessage } from "@/lib/api/client";
+import { register } from "@/lib/api/auth";
+import { saveSession } from "@/lib/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -209,6 +213,7 @@ type Errors = {
 };
 
 export default function SignupPage() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -216,6 +221,7 @@ export default function SignupPage() {
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const strength = getStrength(password);
 
@@ -232,7 +238,7 @@ export default function SignupPage() {
     return next;
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const next = validate();
@@ -240,11 +246,24 @@ export default function SignupPage() {
     if (Object.keys(next).length > 0) return;
 
     setLoading(true);
+    setApiError(null);
 
-    // TODO: replace this mock with your real sign-up call, e.g.
-    // const res = await fetch("/api/auth/signup", { method: "POST", body: JSON.stringify({ fullName, email, password }) });
-    // if (res.ok) router.push("/dashboard");
-    setTimeout(() => setLoading(false), 1500);
+    try {
+      const res = await register({
+        full_name: fullName.trim(),
+        email: email.trim(),
+        password,
+      });
+      if (res.token) {
+        saveSession(res.token, res.user);
+        router.replace("/dashboard");
+      } else {
+        router.replace("/login"); // account created, now log in
+      }
+    } catch (err) {
+      setApiError(getErrorMessage(err));
+      setLoading(false);
+    }
   }
 
   return (
@@ -395,6 +414,16 @@ export default function SignupPage() {
               </div>
               {errors.terms && <FieldError>{errors.terms}</FieldError>}
             </div>
+
+            {apiError && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-600"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{apiError}</span>
+              </div>
+            )}
 
             {/* Submit */}
             <div className="pt-2">

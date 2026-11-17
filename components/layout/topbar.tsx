@@ -1,10 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Bell, Sun } from "lucide-react";
 
+import { getUser } from "@/lib/auth";
+
 export function Topbar({ collapsed }: { collapsed: boolean }) {
-  // TODO: replace with the real user from your session / auth provider.
-  const user = { name: "Sophia" };
+  const [name, setName] = useState("");
+
+  useEffect(() => {
+    setName(getUser()?.full_name ?? "");
+  }, []);
 
   return (
     <header
@@ -32,10 +38,10 @@ export function Topbar({ collapsed }: { collapsed: boolean }) {
 
         <div className="flex items-center gap-space-sm pl-space-xs">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-label-lg font-bold text-on-secondary-container">
-            {user.name.charAt(0)}
+            {name.charAt(0).toUpperCase()}
           </div>
           <span className="text-label-lg leading-none text-on-surface">
-            {user.name}
+            {name}
           </span>
         </div>
       </div>

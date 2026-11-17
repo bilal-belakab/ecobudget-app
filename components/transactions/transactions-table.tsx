@@ -1,0 +1,258 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+
+import { CategoryIcon } from "@/components/transactions/category-icon";
+import { formatAmount, formatDateTime } from "@/lib/format";
+import type { Transaction } from "@/types/finance";
+
+export type SortKey = "date" | "amount";
+export type SortDir = "asc" | "desc";
+
+type TransactionsTableProps = {
+  rows: Transaction[];
+  sortKey: SortKey;
+  sortDir: SortDir;
+  onSort: (key: SortKey) => void;
+  onEdit: (t: Transaction) => void;
+  onDelete: (t: Transaction) => void;
+  editingId: string | null;
+};
+
+function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
+  if (!active) return <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />;
+  return dir === "desc" ? (
+    <ArrowDown className="h-3.5 w-3.5 text-primary" />
+  ) : (
+    <ArrowUp className="h-3.5 w-3.5 text-primary" />
+  );
+}
+
+export function TransactionsTable({
+  rows,
+  sortKey,
+  sortDir,
+  onSort,
+  onEdit,
+  onDelete,
+  editingId,
+}: TransactionsTableProps) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * pageSize;
+  const visible = rows.slice(start, start + pageSize);
+
+  const firstPage = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+  const pageNumbers = Array.from(
+    { length: Math.min(5, totalPages) },
+    (_, i) => firstPage + i
+  );
+
+  return (
+    <>
+      <div className="w-full overflow-x-auto">
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="select-none bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-outline">
+              <th className="px-space-md py-3 font-semibold">
+                <button
+                  type="button"
+                  onClick={() => onSort("date")}
+                  className="flex items-center gap-1 uppercase transition-colors hover:text-on-surface"
+                >
+                  <span>Date &amp; Time</span>
+                  <SortIcon active={sortKey === "date"} dir={sortDir} />
+                </button>
+              </th>
+              <th className="px-space-md py-3 font-semibold">Description</th>
+              <th className="px-space-md py-3 font-semibold">Category</th>
+              <th className="px-space-md py-3 text-right font-semibold">
+                <button
+                  type="button"
+                  onClick={() => onSort("amount")}
+                  className="ml-auto flex items-center gap-1 uppercase transition-colors hover:text-on-surface"
+                >
+                  <span>Amount</span>
+                  <SortIcon active={sortKey === "amount"} dir={sortDir} />
+                </button>
+              </th>
+              <th className="w-24 px-space-md py-3 text-center font-semibold">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-surface-container-high font-body-sm text-body-sm">
+            {visible.map((t) => {
+              const when = formatDateTime(t.created_at);
+              const isExpense = t.type === "expense";
+              const color = t.category.color;
+
+              return (
+                <tr key={t.id} className="transition-colors hover:bg-surface-container-low/70">
+                  <td className="whitespace-nowrap px-space-md py-3.5 font-medium text-on-surface-variant">
+                    {when.highlight ? (
+                      <>
+                        <span className="font-semibold text-on-surface">{when.day}</span>
+                        {when.time && <>, {when.time}</>}
+                      </>
+                    ) : (
+                      when.day
+                    )}
+                  </td>
+
+                  <td className="px-space-md py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: `${color}1A`, color }}
+                      >
+                        <CategoryIcon name={t.category.icon} className="h-5 w-5" />
+                      </div>
+                      <span className="min-w-0 truncate font-semibold text-on-surface">
+                        {t.description}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-space-md py-3.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                      style={{ backgroundColor: `${color}1A`, color }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: color }}
+                      />
+                      {t.category.name}
+                    </span>
+                  </td>
+
+                  <td className="whitespace-nowrap px-space-md py-3.5 text-right">
+                    <div
+                      className={`inline-flex items-center gap-1 font-metric-tabular text-sm font-bold tabular-nums ${
+                        isExpense ? "text-error" : "text-primary"
+                      }`}
+                    >
+                      {isExpense ? (
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isExpense ? "-" : "+"}
+                        {formatAmount(t.amount)} DZD
+                      </span>
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap px-space-md py-3.5 text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        type="button"
+                        title="Edit"
+                        onClick={() => onEdit(t)}
+                        disabled={editingId === t.id}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+                      >
+                        {editingId === t.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Pencil className="h-4 w-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete"
+                        onClick={() => onDelete(t)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex flex-col items-center justify-between gap-space-sm bg-surface-container-lowest px-space-md py-space-md sm:flex-row">
+        <div className="flex items-center gap-space-md">
+          <span className="font-body-sm text-body-sm text-outline">
+            Showing{" "}
+            <span className="font-semibold text-on-surface">{rows.length === 0 ? 0 : start + 1}</span>{" "}
+            to{" "}
+            <span className="font-semibold text-on-surface">
+              {Math.min(start + pageSize, rows.length)}
+            </span>{" "}
+            of <span className="font-semibold text-on-surface">{rows.length}</span> entries
+          </span>
+          <div className="flex items-center gap-1">
+            <span className="font-label-sm text-label-sm text-outline">Rows:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="rounded bg-surface-container-low px-2 py-1 text-xs text-on-surface focus:outline-none"
+            >
+              <option value={10}>10 per page</option>
+              <option value={25}>25 per page</option>
+              <option value={50}>50 per page</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setPage(safePage - 1)}
+            disabled={safePage === 1}
+            aria-label="Previous page"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:opacity-40"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          {pageNumbers.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setPage(n)}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs transition-colors ${
+                n === safePage
+                  ? "bg-primary font-semibold text-on-primary shadow-sm"
+                  : "font-medium text-on-surface hover:bg-surface-container-high"
+              }`}
+            >
+              {n}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setPage(safePage + 1)}
+            disabled={safePage === totalPages}
+            aria-label="Next page"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:opacity-40"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

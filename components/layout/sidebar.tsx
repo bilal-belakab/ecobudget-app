@@ -16,6 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { clearSession } from "@/lib/auth";
+
 type NavItem = { label: string; href: string; icon: LucideIcon };
 
 const mainNav: NavItem[] = [
@@ -67,7 +69,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   }
 
   function handleLogout() {
-    // TODO: clear the session / call your sign-out here, then redirect.
+    clearSession();
     window.location.href = "/login";
   }
 
