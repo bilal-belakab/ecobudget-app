@@ -1,0 +1,213 @@
+"use client";
+
+import { FormEvent, ReactNode, useState } from "react";
+import Link from "next/link";
+import { AlertCircle, Eye, EyeOff, Leaf, Loader2, Lock, Mail } from "lucide-react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+type Status = "idle" | "loading" | "error";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function FieldError({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600" role="alert">
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [emailInvalid, setEmailInvalid] = useState(false);
+
+  const loading = status === "loading";
+  const authError = status === "error";
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!EMAIL_REGEX.test(email)) {
+      setEmailInvalid(true);
+      setStatus("idle");
+      return;
+    }
+
+    setEmailInvalid(false);
+    setStatus("loading");
+
+    // TODO: replace this mock with your real auth call, e.g.
+    // const res = await signIn("credentials", { email, password, redirect: false });
+    // if (res?.ok) router.push("/dashboard"); else setStatus("error");
+    setTimeout(() => setStatus("error"), 1500);
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-green-100 selection:text-green-800 sm:p-6 lg:p-8">
+      <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
+        {/* Brand header */}
+        <Link href="/" className="mb-8 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md">
+            <Leaf className="h-6 w-6" strokeWidth={2.2} />
+          </div>
+          <span className="text-2xl font-bold tracking-tight text-slate-900">
+            EcoBudget
+          </span>
+        </Link>
+
+        {/* Card */}
+        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl sm:p-8">
+          <div className="mb-6 text-center sm:text-left">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Welcome back
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Log in to your EcoBudget account
+            </p>
+          </div>
+
+          {authError && (
+            <Alert
+              variant="destructive"
+              className="mb-6 rounded-xl border-red-100 bg-red-50 text-red-600"
+            >
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle className="text-xs font-semibold">
+                Incorrect email or password. Please try again.
+              </AlertTitle>
+              <AlertDescription className="text-[11px] text-red-500">
+                Make sure caps lock is off or reset your credentials.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {/* Email */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                  Email address
+                </Label>
+                {emailInvalid && (
+                  <span className="text-[11px] font-medium text-red-600">
+                    Invalid address
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailInvalid) setEmailInvalid(false);
+                  }}
+                  aria-invalid={emailInvalid || authError}
+                  className="h-10 rounded-xl pl-10 pr-3.5 text-sm focus-visible:border-green-600 focus-visible:ring-green-600/20"
+                />
+              </div>
+              {emailInvalid && <FieldError>Please enter a valid email address</FieldError>}
+            </div>
+
+            {/* Password */}
+            <div>
+              <div className="mb-1.5">
+                <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
+                  Password
+                </Label>
+              </div>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={authError}
+                  className="h-10 rounded-xl pl-10 pr-10 text-sm focus-visible:border-green-600 focus-visible:ring-green-600/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {authError && <FieldError>Incorrect credentials provided</FieldError>}
+            </div>
+
+            {/* Submit */}
+            <div className="pt-2">
+              <Button
+                type="submit"
+                disabled={loading}
+                className="h-10 w-full gap-2 rounded-xl bg-green-600 text-sm font-semibold text-white shadow-sm hover:bg-green-700 active:bg-green-800 disabled:cursor-wait disabled:bg-green-500 disabled:opacity-100"
+              >
+                {loading ? "Logging in..." : "Sign in"}
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              </Button>
+            </div>
+          </form>
+
+          <p className="mt-6 text-center text-xs text-slate-500">
+            Don&apos;t have an account?
+            <Link
+              href="/signup"
+              className="ml-1 font-bold text-green-600 hover:text-green-700"
+            >
+              Sign up
+            </Link>
+          </p>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 px-2 text-xs text-slate-500 sm:flex-row">
+          <div className="flex items-center gap-1">
+            <span>Need help?</span>
+            <Link
+              href="/support"
+              className="font-medium text-green-600 underline underline-offset-2 hover:text-green-700"
+            >
+              Contact support
+            </Link>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] text-slate-400">
+            <Link href="/privacy" className="hover:text-slate-600">
+              Privacy
+            </Link>
+            <span>•</span>
+            <Link href="/terms" className="hover:text-slate-600">
+              Terms
+            </Link>
+            <span>•</span>
+            <Link href="/security" className="hover:text-slate-600">
+              Security
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

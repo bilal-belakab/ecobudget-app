@@ -1,0 +1,44 @@
+"use client";
+
+import { Bell, Sun } from "lucide-react";
+
+export function Topbar({ collapsed }: { collapsed: boolean }) {
+  // TODO: replace with the real user from your session / auth provider.
+  const user = { name: "Sophia" };
+
+  return (
+    <header
+      className={`fixed right-0 top-0 z-40 flex h-20 items-center justify-end bg-surface/80 px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-[left] duration-200 ${
+        collapsed ? "left-20" : "left-64"
+      }`}
+    >
+      <div className="flex items-center gap-space-md">
+        <button
+          type="button"
+          title="Toggle theme"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+        >
+          <Sun className="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
+          title="Notifications"
+          className="relative flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+        >
+          <Bell className="h-5 w-5" />
+          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
+        </button>
+
+        <div className="flex items-center gap-space-sm pl-space-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-label-lg font-bold text-on-secondary-container">
+            {user.name.charAt(0)}
+          </div>
+          <span className="text-label-lg leading-none text-on-surface">
+            {user.name}
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
