@@ -1,0 +1,129 @@
+"use client";
+
+import { BellOff, Loader2, Pencil, Trash2 } from "lucide-react";
+
+import { CategoryIcon } from "@/components/transactions/category-icon";
+import { formatAmount } from "@/lib/format";
+import type { Budget } from "@/types/finance";
+
+export type BudgetStatus = "healthy" | "warning" | "exceeded";
+
+const STYLES: Record<
+  BudgetStatus,
+  { tile: string; badge: string; bar: string; remaining: string; spent: string }
+> = {
+  healthy: {
+    tile: "bg-secondary-container text-on-secondary-container",
+    badge: "bg-secondary-container text-on-secondary-container font-semibold",
+    bar: "bg-primary",
+    remaining: "text-primary font-semibold",
+    spent: "font-semibold text-on-surface",
+  },
+  warning: {
+    tile: "bg-amber-100 text-amber-900",
+    badge: "bg-amber-100 text-amber-800 font-bold",
+    bar: "bg-amber-500",
+    remaining: "text-amber-700 font-bold",
+    spent: "font-semibold text-on-surface",
+  },
+  exceeded: {
+    tile: "bg-error-container text-on-error-container",
+    badge: "bg-error-container text-on-error-container font-bold",
+    bar: "bg-error",
+    remaining: "text-error font-bold",
+    spent: "font-bold text-error",
+  },
+};
+
+type BudgetCardProps = {
+  budget: Budget;
+  status: BudgetStatus;
+  onEdit: (b: Budget) => void;
+  onDelete: (b: Budget) => void;
+  editing: boolean;
+};
+
+export function BudgetCard({ budget, status, onEdit, onDelete, editing }: BudgetCardProps) {
+  const s = STYLES[status];
+  const pct = Math.round(budget.percentage);
+  const width = Math.max(0, Math.min(100, budget.percentage));
+
+  return (
+    <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-space-md shadow-sm transition-all hover:shadow-md">
+      <div className="flex flex-col justify-between gap-space-md lg:flex-row lg:items-center">
+        {/* Category */}
+        <div className="flex min-w-[240px] items-center gap-space-md">
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${s.tile}`}
+          >
+            <CategoryIcon name={budget.category.icon} className="h-6 w-6" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-space-xs">
+              <h3 className="truncate font-headline-sm text-headline-sm font-bold text-on-surface">
+                {budget.category.name}
+              </h3>
+              <span
+                className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-label-sm text-label-sm ${s.badge}`}
+              >
+                {pct}%{status === "exceeded" ? " Exceeded" : ""}
+              </span>
+              {!budget.alert_enabled && (
+                <span title="Alerts are off for this budget" className="text-outline">
+                  <BellOff className="h-4 w-4" />
+                </span>
+              )}
+            </div>
+            <span className="mt-0.5 block font-body-sm text-body-sm text-outline">
+              Monthly limit {formatAmount(budget.monthly_limit)} DZD
+            </span>
+          </div>
+        </div>
+
+        {/* Progress */}
+        <div className="max-w-xl flex-1">
+          <div className="mb-1 flex items-baseline justify-between gap-space-sm">
+            <span className={`whitespace-nowrap font-body-sm text-body-sm ${s.spent}`}>
+              {formatAmount(budget.spent)} DZD{" "}
+              <span className="font-normal text-outline">
+                / {formatAmount(budget.monthly_limit)} DZD
+              </span>
+            </span>
+            <span className={`whitespace-nowrap font-label-sm text-label-sm ${s.remaining}`}>
+              {budget.remaining < 0
+                ? `Over by ${formatAmount(budget.remaining)} DZD`
+                : `Remaining: ${formatAmount(budget.remaining)} DZD`}
+            </span>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-surface-container">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${s.bar}`}
+              style={{ width: `${width}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex shrink-0 items-center justify-end gap-space-xs">
+          <button
+            type="button"
+            title="Edit"
+            onClick={() => onEdit(budget)}
+            disabled={editing}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+          >
+            {editing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            title="Delete"
+            onClick={() => onDelete(budget)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

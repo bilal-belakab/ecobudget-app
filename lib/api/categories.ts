@@ -8,7 +8,10 @@ export interface CategoryPayload {
   color: string;
 }
 
-/** No argument = all categories (used by the transactions page). */
+/**
+ * No argument = all categories (transactions page).
+ * "expense" / "income" = only that type (budgets page, settings page).
+ */
 export async function getCategories(type?: Category["type"]): Promise<Category[]> {
   const { data } = await api.get<Category[]>("/categories", {
     params: type ? { type } : undefined,

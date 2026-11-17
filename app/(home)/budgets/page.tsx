@@ -1,0 +1,451 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  PieChart,
+  Plus,
+  RefreshCw,
+  Search,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
+
+import { BudgetCard, type BudgetStatus } from "@/components/budgets/budget-card";
+import { BudgetModal } from "@/components/budgets/budget-modal";
+import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
+import { deleteBudget, getBudgetById, getBudgets } from "@/lib/api/budgets";
+import { getCategories } from "@/lib/api/categories";
+import { getErrorMessage } from "@/lib/api/client";
+import { getUser } from "@/lib/auth";
+import { currentMonth, formatAmount, monthLabel, shiftMonth } from "@/lib/format";
+import type { Budget, BudgetBase, Category } from "@/types/finance";
+
+type Filter = "all" | BudgetStatus;
+
+function getStatus(b: Budget, threshold: number): BudgetStatus {
+  if (b.remaining < 0) return "exceeded";
+  if (b.alert_triggered || b.percentage >= threshold) return "warning";
+  return "healthy";
+}
+
+/** Days left in the selected month (0 for past months, whole month for future months) */
+function daysLeft(month: string): number {
+  const [y, m] = month.split("-").map(Number);
+  const lastDay = new Date(y, m, 0).getDate();
+  const now = new Date();
+  const thisMonth = currentMonth();
+  if (month < thisMonth) return 0;
+  if (month > thisMonth) return lastDay;
+  return lastDay - now.getDate();
+}
+
+export default function BudgetsPage() {
+  const [month, setMonth] = useState(currentMonth());
+  const [budgets, setBudgets] = useState<Budget[] | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [threshold, setThreshold] = useState(80);
+
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<BudgetBase | Budget | null>(null);
+  const [editLoadingId, setEditLoadingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Budget | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // The user's default alert threshold (e.g. 80) decides when a budget turns "warning"
+  useEffect(() => {
+    setThreshold(getUser()?.default_alert_threshold ?? 80);
+  }, []);
+
+  // Expense categories only (for the "New budget" modal)
+  useEffect(() => {
+    getCategories("expense")
+      .then(setCategories)
+      .catch(() => {
+        /* the page error banner covers API outages */
+      });
+  }, []);
+
+  // Budgets of the selected month
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    getBudgets(month)
+      .then((data) => {
+        if (!cancelled) setBudgets(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err, "Could not load budgets."));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [month, reloadKey]);
+
+  const all = budgets ?? [];
+
+  const withStatus = useMemo(
+    () => all.map((b) => ({ budget: b, status: getStatus(b, threshold) })),
+    [all, threshold]
+  );
+
+  const counts = {
+    all: withStatus.length,
+    healthy: withStatus.filter((x) => x.status === "healthy").length,
+    warning: withStatus.filter((x) => x.status === "warning").length,
+    exceeded: withStatus.filter((x) => x.status === "exceeded").length,
+  };
+
+  const visible = withStatus.filter(
+    (x) =>
+      (filter === "all" || x.status === filter) &&
+      x.budget.category.name.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  // ---- hero numbers ----
+  const totalLimit = all.reduce((sum, b) => sum + Number(b.monthly_limit), 0);
+  const totalSpent = all.reduce((sum, b) => sum + Number(b.spent), 0);
+  const totalRemaining = totalLimit - totalSpent;
+  const overallPct = totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0;
+
+  const overall: { label: string; className: string } =
+    counts.exceeded > 0
+      ? { label: "Over budget", className: "border-red-200 bg-red-100 text-red-800" }
+      : counts.warning > 0 || overallPct >= threshold
+        ? { label: "Needs attention", className: "border-amber-200 bg-amber-100 text-amber-800" }
+        : { label: "On track", className: "border-green-200 bg-green-100 text-green-800" };
+
+  function openCreate() {
+    setEditing(null);
+    setModalOpen(true);
+  }
+
+  async function openEdit(b: Budget) {
+    setEditLoadingId(b.id);
+    try {
+      setEditing(await getBudgetById(b.id)); // latest version from the API
+    } catch {
+      setEditing(b); // fall back to the row data
+    } finally {
+      setEditLoadingId(null);
+      setModalOpen(true);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteBudget(deleteTarget.id);
+      setDeleteTarget(null);
+      reload();
+    } catch (err) {
+      setDeleteError(getErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const filterButtons: [Filter, string][] = [
+    ["all", `All (${counts.all})`],
+    ["healthy", `On Track (${counts.healthy})`],
+    ["warning", `Warning (${counts.warning})`],
+    ["exceeded", `Exceeded (${counts.exceeded})`],
+  ];
+
+  return (
+    <div className="flex w-full flex-col">
+      {/* Header */}
+      <div className="mb-space-lg flex flex-col justify-between gap-space-md pt-space-xs md:flex-row md:items-end">
+        <div className="flex flex-col">
+          <h1 className="font-headline-display text-headline-display leading-none tracking-tight text-on-surface">
+            Budgets
+          </h1>
+          <p className="mt-2 max-w-2xl font-body-md text-body-md text-on-surface-variant">
+            Set monthly spending limits by category to keep cashflow on track and prevent
+            overspending.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-primary px-space-md text-on-primary shadow-md transition-all hover:bg-primary-container md:self-auto"
+        >
+          <Plus className="h-5 w-5" />
+          <span className="font-label-lg text-label-lg font-bold">New budget</span>
+        </button>
+      </div>
+
+      {/* Hero summary (only when there is at least one budget) */}
+      {all.length > 0 && !error && (
+        <div className="relative mb-space-lg overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-space-lg shadow-sm">
+          <div className="pointer-events-none absolute right-0 top-0 -mr-20 -mt-20 h-96 w-96 rounded-full bg-gradient-to-bl from-primary/5 via-secondary-container/10 to-transparent" />
+          <div className="relative z-10">
+            <div className="mb-space-md flex flex-col justify-between gap-space-sm sm:flex-row sm:items-center">
+              <div className="flex items-center gap-space-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container">
+                  <Wallet className="h-5 w-5" />
+                </div>
+                <span className="font-headline-md text-headline-md font-bold text-on-surface">
+                  Total monthly budget{" "}
+                  <span className="whitespace-nowrap">{formatAmount(totalLimit)} DZD</span>
+                </span>
+              </div>
+              <div
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-label-md text-label-md font-semibold ${overall.className}`}
+              >
+                <TriangleAlert className="h-4 w-4" />
+                <span>{overall.label}</span>
+              </div>
+            </div>
+
+            <div className="my-space-md grid grid-cols-2 gap-space-md sm:grid-cols-3">
+              <div>
+                <span className="block font-label-md text-label-md text-outline">Spent</span>
+                <span className="mt-0.5 block whitespace-nowrap font-headline-lg text-headline-lg font-bold text-on-surface">
+                  {formatAmount(totalSpent)} DZD
+                </span>
+              </div>
+              <div>
+                <span className="block font-label-md text-label-md text-outline">
+                  {totalRemaining < 0 ? "Over budget by" : "Remaining"}
+                </span>
+                <span
+                  className={`mt-0.5 block whitespace-nowrap font-headline-lg text-headline-lg font-bold ${
+                    totalRemaining < 0 ? "text-error" : "text-primary"
+                  }`}
+                >
+                  {formatAmount(totalRemaining)} DZD
+                </span>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <span className="block font-label-md text-label-md text-outline">
+                  Days left this month
+                </span>
+                <div className="mt-0.5 flex items-baseline gap-1">
+                  <span className="font-headline-lg text-headline-lg font-bold text-on-surface">
+                    {daysLeft(month)}
+                  </span>
+                  <span className="font-label-sm text-label-sm font-semibold text-outline">
+                    Days
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-space-sm">
+              <div className="mb-1.5 flex items-center justify-between font-label-sm text-label-sm">
+                <span className="font-semibold text-on-surface">
+                  Overall progress ({Math.round(overallPct)}%)
+                </span>
+                <span className="whitespace-nowrap font-medium text-outline">
+                  {formatAmount(totalSpent)} / {formatAmount(totalLimit)} DZD
+                </span>
+              </div>
+              <div className="h-4 w-full overflow-hidden rounded-full bg-surface-container p-0.5">
+                <div
+                  className={`h-full rounded-full shadow-sm transition-all duration-500 ${
+                    totalRemaining < 0 ? "bg-error" : "bg-primary"
+                  }`}
+                  style={{ width: `${Math.min(100, overallPct)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Filter ribbon */}
+      <div className="mb-space-md flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-sm px-space-md shadow-sm md:flex-row md:items-center">
+        <div className="flex items-center gap-space-xs overflow-x-auto pb-1 md:pb-0">
+          {filterButtons.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setFilter(value)}
+              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 font-label-md text-label-md transition-colors ${
+                filter === value
+                  ? "bg-secondary-container font-semibold text-on-secondary-container"
+                  : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-space-sm">
+          <div className="relative w-full md:w-56">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter categories..."
+              className="h-9 w-full rounded-lg bg-surface-container-low pl-9 pr-space-sm font-body-sm text-body-sm text-on-surface outline-none placeholder:text-outline focus:bg-surface-container-lowest"
+            />
+          </div>
+
+          {/* Month stepper */}
+          <div className="flex h-9 shrink-0 items-center rounded-lg border border-outline-variant/30 bg-surface-container-low text-on-surface">
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() => setMonth((m) => shiftMonth(m, -1))}
+              className="flex h-9 w-8 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="flex min-w-[8.5rem] items-center justify-center gap-1.5 px-1 font-label-md text-label-md font-semibold">
+              <CalendarDays className="h-4 w-4 text-outline" />
+              {monthLabel(month)}
+            </span>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={() => setMonth((m) => shiftMonth(m, 1))}
+              className="flex h-9 w-8 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      {loading && !budgets ? (
+        <div className="mb-space-lg flex flex-col gap-space-sm">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-surface-container-lowest" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center justify-center rounded-xl bg-surface-container-lowest px-space-md py-20 text-center shadow-sm">
+          <div className="mb-space-md flex h-16 w-16 items-center justify-center rounded-full bg-error-container text-error">
+            <AlertCircle className="h-8 w-8" />
+          </div>
+          <h3 className="mb-space-xs font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
+            Couldn&apos;t load budgets
+          </h3>
+          <p className="mb-space-lg max-w-md font-body-md text-body-md text-on-surface-variant">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={reload}
+            className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
+          >
+            <RefreshCw className="h-4 w-4" />
+            <span>Try again</span>
+          </button>
+        </div>
+      ) : all.length === 0 ? (
+        <div className="relative flex min-h-[420px] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-surface-container-lowest p-space-xl shadow-sm">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-surface-container-low opacity-60" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-secondary-container/20 opacity-40" />
+          <div className="relative z-10 mx-auto flex max-w-lg flex-col items-center text-center">
+            <div className="relative mb-space-lg flex items-center justify-center">
+              <div className="absolute h-36 w-36 animate-pulse rounded-full bg-surface-container-low" />
+              <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-secondary-container/50 text-primary shadow-sm">
+                <PieChart className="h-14 w-14" />
+              </div>
+            </div>
+            <h2 className="mb-space-xs font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface">
+              No budgets in {monthLabel(month)}
+            </h2>
+            <p className="mx-auto mb-space-xl max-w-md font-body-lg text-body-lg text-on-surface-variant">
+              Set a monthly limit for a category to track your spending
+            </p>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="group inline-flex items-center justify-center gap-space-sm rounded-lg bg-primary px-space-xl py-3.5 font-label-lg text-label-lg font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
+            >
+              <PieChart className="h-5 w-5 transition-transform group-hover:scale-110" />
+              <span>Create your first budget</span>
+            </button>
+          </div>
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl bg-surface-container-lowest px-space-md py-16 text-center shadow-sm">
+          <h3 className="mb-space-xs font-headline-sm text-headline-sm font-semibold text-on-surface">
+            No budgets match your filters
+          </h3>
+          <button
+            type="button"
+            onClick={() => {
+              setFilter("all");
+              setQuery("");
+            }}
+            className="font-label-lg text-label-lg text-primary hover:underline"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div
+          className={`mb-space-lg flex flex-col gap-space-sm transition-opacity ${
+            loading ? "opacity-60" : ""
+          }`}
+        >
+          {visible.map(({ budget, status }) => (
+            <BudgetCard
+              key={budget.id}
+              budget={budget}
+              status={status}
+              editing={editLoadingId === budget.id}
+              onEdit={openEdit}
+              onDelete={(b) => {
+                setDeleteError(null);
+                setDeleteTarget(b);
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      <BudgetModal
+        open={modalOpen}
+        categories={categories}
+        existing={all}
+        month={month}
+        budget={editing}
+        onClose={() => setModalOpen(false)}
+        onSaved={reload}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete budget?"
+        message={
+          deleteTarget
+            ? `The ${formatAmount(deleteTarget.monthly_limit)} DZD budget for “${deleteTarget.category.name}” in ${monthLabel(month)} will be removed. Your transactions are not affected.`
+            : ""
+        }
+        loading={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

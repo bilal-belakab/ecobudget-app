@@ -2,43 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Banknote,
-  Briefcase,
-  Bus,
-  Car,
   Check,
   CheckCircle2,
-  Coffee,
-  Droplet,
-  Dumbbell,
-  Film,
-  Fuel,
-  Gamepad2,
-  Gift,
-  GraduationCap,
-  HeartPulse,
-  Home,
   Loader2,
   Lock,
-  PawPrint,
   Pencil,
-  PiggyBank,
-  Plane,
   Plus,
-  Shirt,
-  ShoppingBag,
-  ShoppingCart,
-  Tag,
   Trash2,
   TrendingDown,
   TrendingUp,
-  Utensils,
-  Wallet,
-  Wifi,
   X,
-  Zap,
   AlertTriangle,
-  type LucideIcon,
 } from "lucide-react";
 
 import {
@@ -49,6 +23,7 @@ import {
   type CategoryPayload,
 } from "@/lib/api/categories";
 import { getErrorMessage } from "@/lib/api/client";
+import { CategoryIcon } from "@/components/transactions/category-icon";
 import { getCurrentUser, updateCurrentUser, type User } from "@/lib/api/users";
 import type { Category } from "@/types/finance";
 
@@ -58,35 +33,36 @@ import type { Category } from "@/types/finance";
 
 type CategoryType = Category["type"];
 
-/** Icon names match the `icon` field stored by the API (lucide kebab-case). */
-const ICONS: Record<string, LucideIcon> = {
-  "shopping-cart": ShoppingCart,
-  utensils: Utensils,
-  coffee: Coffee,
-  car: Car,
-  bus: Bus,
-  fuel: Fuel,
-  plane: Plane,
-  home: Home,
-  zap: Zap,
-  droplet: Droplet,
-  wifi: Wifi,
-  "heart-pulse": HeartPulse,
-  "graduation-cap": GraduationCap,
-  dumbbell: Dumbbell,
-  film: Film,
-  "gamepad-2": Gamepad2,
-  "shopping-bag": ShoppingBag,
-  shirt: Shirt,
-  banknote: Banknote,
-  "piggy-bank": PiggyBank,
-  briefcase: Briefcase,
-  wallet: Wallet,
-  gift: Gift,
-  "paw-print": PawPrint,
-};
-
-const ICON_NAMES = Object.keys(ICONS);
+/**
+ * Icons offered in the picker. The `icon` field in the DB stores the EXACT
+ * lucide-react component name (PascalCase), e.g. "ShoppingCart", "Gamepad2".
+ */
+const ICON_NAMES = [
+  "ShoppingCart",
+  "Utensils",
+  "Coffee",
+  "Car",
+  "Bus",
+  "Fuel",
+  "Plane",
+  "House",
+  "Zap",
+  "Droplet",
+  "Wifi",
+  "HeartPulse",
+  "GraduationCap",
+  "Dumbbell",
+  "Film",
+  "Gamepad2",
+  "ShoppingBag",
+  "Shirt",
+  "Banknote",
+  "PiggyBank",
+  "Briefcase",
+  "Wallet",
+  "Gift",
+  "PawPrint",
+];
 
 const COLORS: { hex: string; name: string }[] = [
   { hex: "#16A34A", name: "Green" },
@@ -104,11 +80,6 @@ const NAME_MAX = 40;
 /* -------------------------------------------------------------------------- */
 /*  Small shared pieces                                                       */
 /* -------------------------------------------------------------------------- */
-
-function CategoryIcon({ name, className }: { name: string; className?: string }) {
-  const Icon = ICONS[name] ?? Tag;
-  return <Icon className={className} />;
-}
 
 function TypePill({ type }: { type: CategoryType }) {
   return type === "income" ? (
@@ -285,7 +256,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
   const isEdit = category !== null;
   const [name, setName] = useState(category?.name ?? "");
   const [type, setType] = useState<CategoryType>(category?.type ?? "expense");
-  const [icon, setIcon] = useState(category?.icon ?? "shopping-bag");
+  const [icon, setIcon] = useState(category?.icon ?? "ShoppingBag");
   const [color, setColor] = useState((category?.color ?? "#00685F").toUpperCase());
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
