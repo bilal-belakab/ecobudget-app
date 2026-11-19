@@ -24,7 +24,13 @@ import {
 } from "@/lib/api/categories";
 import { getErrorMessage } from "@/lib/api/client";
 import { CategoryIcon } from "@/components/transactions/category-icon";
-import { getCurrentUser, updateCurrentUser, type User } from "@/lib/api/users";
+import { clearSession } from "@/lib/auth";
+import {
+  deleteCurrentUser,
+  getCurrentUser,
+  updateCurrentUser,
+  type User,
+} from "@/lib/api/users";
 import type { Category } from "@/types/finance";
 
 /* -------------------------------------------------------------------------- */
@@ -805,6 +811,158 @@ function CategoriesSection() {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Danger zone (delete account)                                              */
+/* -------------------------------------------------------------------------- */
+
+const CONFIRM_WORD = "DELETE";
+
+function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirmed = confirmText.trim() === CONFIRM_WORD;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !deleting && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [deleting, onClose]);
+
+  const handleDelete = async () => {
+    if (!confirmed || deleting) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteCurrentUser();
+      // The account no longer exists: drop the token and leave the app.
+      clearSession();
+      window.location.replace("/login");
+    } catch (e) {
+      setError(getErrorMessage(e, "Could not delete your account."));
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm flex items-center justify-center p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && !deleting && onClose()}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-account-title"
+    >
+      <div className="bg-surface-container-lowest rounded-2xl w-full max-w-md shadow-xl border border-surface-container overflow-hidden">
+        <div className="p-space-lg flex flex-col gap-space-md">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <h3
+              id="delete-account-title"
+              className="font-headline-sm text-headline-sm font-bold text-on-surface"
+            >
+              Delete your account?
+            </h3>
+          </div>
+
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            This permanently deletes your account, transactions, budgets, goals and all other data.
+            <span className="font-bold text-on-surface"> This can’t be undone.</span>
+          </p>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="confirm-delete-input"
+              className="font-label-md text-label-md text-on-surface-variant"
+            >
+              Type <span className="font-bold text-error">{CONFIRM_WORD}</span> to confirm
+            </label>
+            <input
+              id="confirm-delete-input"
+              type="text"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleDelete()}
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              disabled={deleting}
+              className="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest text-on-surface font-body-md text-body-md outline-none border border-outline-variant/60 focus:border-error focus:ring-2 focus:ring-error/20 transition-all"
+            />
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              {error}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-space-sm px-space-lg py-space-md bg-surface-container-low/50 border-t border-surface-container-low">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={deleting}
+            className="px-4 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={!confirmed || deleting}
+            className="px-5 py-2 rounded-lg bg-error hover:bg-on-error-container text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            Delete my account
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DangerZoneSection() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section
+      className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-error-container/60"
+      id="danger-zone"
+    >
+      <div className="pb-space-md mb-space-md border-b border-surface-container-low">
+        <h2 className="font-headline-sm text-headline-sm font-bold text-error leading-tight">Danger zone</h2>
+        <p className="font-body-sm text-body-sm text-outline mt-0.5">
+          Permanently delete your account and all associated data
+        </p>
+      </div>
+
+      <div className="p-space-md rounded-xl bg-error-container/20 border border-error-container/40 flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+        <div>
+          <span className="font-label-md text-label-md font-bold text-error">Delete account</span>
+          <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5 max-w-lg">
+            Once you delete your account, there is no going back. All your transactions, budgets, goals,
+            and personal data will be permanently wiped.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="px-4 py-2 rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold hover:bg-on-error-container transition-all whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5 shadow-sm active:scale-95"
+        >
+          <Trash2 className="w-[18px] h-[18px]" />
+          Delete account
+        </button>
+      </div>
+
+      {open && <DeleteAccountDialog onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Page                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -820,6 +978,7 @@ export default function SettingsPage() {
 
       <ProfileSection />
       <CategoriesSection />
+      <DangerZoneSection />
     </div>
   );
 }

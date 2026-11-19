@@ -25,3 +25,8 @@ export async function updateCurrentUser(payload: {
   const { data } = await api.patch<User>("/users/me", payload);
   return data;
 }
+
+/** Permanently deletes the account and all of its data. */
+export async function deleteCurrentUser(): Promise<void> {
+  await api.delete("/users/me");
+}
