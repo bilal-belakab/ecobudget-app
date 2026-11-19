@@ -25,7 +25,7 @@ import { saveSession } from "@/lib/auth";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const inputClass =
-  "h-10 rounded-xl pl-10 text-sm focus-visible:border-green-600 focus-visible:ring-green-600/20";
+  "h-10 rounded-xl pl-10 text-sm focus-visible:border-primary focus-visible:ring-primary/20";
 
 const MIN_LENGTH = 8;
 
@@ -138,8 +138,8 @@ function getStrength(value: string): Strength {
     acceptable: true,
     label: "Strong",
     hint: "Great password",
-    barColor: "bg-green-500",
-    textColor: "text-green-600",
+    barColor: "bg-primary",
+    textColor: "text-primary",
   };
 }
 
@@ -267,11 +267,11 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 dark:bg-black p-4 text-slate-800 dark:text-zinc-100 antialiased selection:bg-green-100 selection:text-green-800 sm:p-6 lg:p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 dark:bg-black p-4 text-slate-800 dark:text-zinc-100 antialiased selection:bg-primary/20 selection:text-primary sm:p-6 lg:p-8">
       <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-on-primary shadow-md">
             <Leaf className="h-6 w-6" strokeWidth={2.2} />
           </div>
           <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
@@ -280,7 +280,7 @@ export default function SignupPage() {
         </Link>
 
         {/* Card */}
-        <div className="w-full rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-zinc-900 p-6 shadow-xl sm:p-8">
+        <div className="w-full rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-surface-container-lowest p-6 shadow-xl sm:p-8">
           <div className="mb-6 text-center sm:text-left">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
               Create your account
@@ -388,7 +388,7 @@ export default function SignupPage() {
                   checked={terms}
                   onCheckedChange={(v) => setTerms(v === true)}
                   aria-invalid={!!errors.terms}
-                  className="mt-0.5 data-checked:border-green-600 data-checked:bg-green-600 data-[state=checked]:border-green-600 data-[state=checked]:bg-green-600"
+                  className="mt-0.5 data-checked:border-primary data-checked:bg-primary data-[state=checked]:border-primary data-[state=checked]:bg-primary"
                 />
                 <Label
                   htmlFor="terms"
@@ -398,14 +398,14 @@ export default function SignupPage() {
                     I agree to the{" "}
                     <Link
                       href="/terms"
-                      className="font-medium text-green-600 hover:text-green-700 hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       Terms of Service
                     </Link>{" "}
                     and{" "}
                     <Link
                       href="/privacy"
-                      className="font-medium text-green-600 hover:text-green-700 hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       Privacy Policy
                     </Link>
@@ -430,7 +430,7 @@ export default function SignupPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="h-10 w-full gap-2 rounded-xl bg-green-600 text-sm font-semibold text-white shadow-sm hover:bg-green-700 active:bg-green-800 disabled:cursor-wait disabled:bg-green-600 disabled:opacity-90"
+                className="h-10 w-full gap-2 rounded-xl bg-primary text-sm font-semibold text-on-primary shadow-sm hover:bg-primary-container active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 transition-all"
               >
                 {loading ? "Creating account..." : "Create account"}
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -442,7 +442,7 @@ export default function SignupPage() {
             Already have an account?
             <Link
               href="/login"
-              className="ml-1 font-bold text-green-600 hover:text-green-700"
+              className="ml-1 font-bold text-primary hover:underline hover:opacity-90"
             >
               Log in
             </Link>
@@ -455,7 +455,7 @@ export default function SignupPage() {
             <span>Need help?</span>
             <Link
               href="/support"
-              className="font-medium text-green-600 underline underline-offset-2 hover:text-green-700"
+              className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
             >
               Contact support
             </Link>

@@ -62,11 +62,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-green-100 selection:text-green-800 dark:bg-black dark:text-zinc-100 sm:p-6 lg:p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-primary/20 selection:text-primary dark:bg-black dark:text-zinc-100 sm:p-6 lg:p-8">
       <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-on-primary shadow-md">
             <Leaf className="h-6 w-6" strokeWidth={2.2} />
           </div>
           <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
@@ -75,7 +75,7 @@ export default function LoginPage() {
         </Link>
 
         {/* Card */}
-        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl dark:border-white/10 dark:bg-zinc-900 sm:p-8">
+        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl dark:border-white/10 dark:bg-surface-container-lowest sm:p-8">
           <div className="mb-6 text-center sm:text-left">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
               Welcome back
@@ -125,7 +125,7 @@ export default function LoginPage() {
                     if (emailInvalid) setEmailInvalid(false);
                   }}
                   aria-invalid={emailInvalid || authError}
-                  className="h-10 rounded-xl pl-10 pr-3.5 text-sm focus-visible:border-green-600 focus-visible:ring-green-600/20"
+                  className="h-10 rounded-xl pl-10 pr-3.5 text-sm focus-visible:border-primary focus-visible:ring-primary/20"
                 />
               </div>
               {emailInvalid && <FieldError>Please enter a valid email address</FieldError>}
@@ -149,7 +149,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={authError}
-                  className="h-10 rounded-xl pl-10 pr-10 text-sm focus-visible:border-green-600 focus-visible:ring-green-600/20"
+                  className="h-10 rounded-xl pl-10 pr-10 text-sm focus-visible:border-primary focus-visible:ring-primary/20"
                 />
                 <button
                   type="button"
@@ -172,7 +172,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="h-10 w-full gap-2 rounded-xl bg-green-600 text-sm font-semibold text-white shadow-sm hover:bg-green-700 active:bg-green-800 disabled:cursor-wait disabled:bg-green-500 disabled:opacity-100"
+                className="h-10 w-full gap-2 rounded-xl bg-primary text-sm font-semibold text-on-primary shadow-sm hover:bg-primary-container active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 transition-all"
               >
                 {loading ? "Logging in..." : "Sign in"}
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -184,7 +184,7 @@ export default function LoginPage() {
             Don&apos;t have an account?
             <Link
               href="/signup"
-              className="ml-1 font-bold text-green-600 hover:text-green-700"
+              className="ml-1 font-bold text-primary hover:underline hover:opacity-90"
             >
               Sign up
             </Link>
@@ -197,7 +197,7 @@ export default function LoginPage() {
             <span>Need help?</span>
             <Link
               href="/support"
-              className="font-medium text-green-600 underline underline-offset-2 hover:text-green-700"
+              className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
             >
               Contact support
             </Link>
