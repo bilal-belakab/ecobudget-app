@@ -81,3 +81,7 @@ export async function reactivateGoal(id: string): Promise<void> {
 export async function achieveGoal(id: string): Promise<Goal> {
   return updateGoal(id, { status: "achieved" });
 }
+
+export async function deleteGoal(id: string): Promise<void> {
+  await api.delete(`/goals/${id}`);
+}

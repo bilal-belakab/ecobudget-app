@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ArrowUpDown,
   ChevronDown,
   Flag,
   PiggyBank,
@@ -19,7 +20,13 @@ import { HistoryModal } from "@/components/goals/history-modal";
 import { MoneyModal, type MoneyMode } from "@/components/goals/money-modal";
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
 import { getErrorMessage } from "@/lib/api/client";
-import { achieveGoal, cancelGoal, getAllGoals, reactivateGoal } from "@/lib/api/goals";
+import {
+  achieveGoal,
+  cancelGoal,
+  deleteGoal,
+  getAllGoals,
+  reactivateGoal,
+} from "@/lib/api/goals";
 import { formatAmount } from "@/lib/format";
 import type { Goal, GoalStatus } from "@/types/finance";
 
@@ -55,6 +62,7 @@ export default function GoalsPage() {
   const [historyGoal, setHistoryGoal] = useState<Goal | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Goal | null>(null);
   const [achieveTarget, setAchieveTarget] = useState<Goal | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -151,6 +159,21 @@ export default function GoalsPage() {
     try {
       await cancelGoal(cancelTarget.id);
       setCancelTarget(null);
+      reload();
+    } catch (err) {
+      setConfirmError(getErrorMessage(err));
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setConfirming(true);
+    setConfirmError(null);
+    try {
+      await deleteGoal(deleteTarget.id);
+      setDeleteTarget(null);
       reload();
     } catch (err) {
       setConfirmError(getErrorMessage(err));
@@ -269,17 +292,18 @@ export default function GoalsPage() {
       </section>
 
       {/* Filters */}
-      <section className="mb-space-lg flex flex-col justify-between gap-space-md rounded-xl bg-surface-container-lowest p-space-sm shadow-sm md:flex-row md:items-center">
-        <div className="flex items-center gap-space-xs overflow-x-auto py-space-xs">
+      <section className="mb-space-lg flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm lg:flex-row lg:items-center">
+        {/* Status pills */}
+        <div className="flex w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
           {tabs.map(([value, label]) => (
             <button
               key={value}
               type="button"
               onClick={() => setFilter(value)}
-              className={`whitespace-nowrap rounded-full px-space-md py-space-xs font-label-md text-label-md transition-all ${
+              className={`whitespace-nowrap rounded-md px-3 py-1 text-xs transition-all ${
                 filter === value
-                  ? "bg-primary font-semibold text-on-primary"
-                  : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
+                  ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
+                  : "font-medium text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {label}
@@ -287,23 +311,28 @@ export default function GoalsPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-space-sm">
+        <div className="flex flex-wrap items-center gap-space-xs">
+          {/* Search */}
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-space-sm top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search goals..."
-              className="h-9 w-full rounded-lg bg-surface-container pl-9 pr-space-sm font-body-sm text-body-sm text-on-surface outline-none placeholder:text-outline focus:ring-2 focus:ring-primary/20"
+              aria-label="Search goals"
+              className="h-10 w-full rounded-lg bg-surface-container-low pl-9 pr-3 text-xs font-medium text-on-surface outline-none transition-colors placeholder:text-outline hover:bg-surface-container-high focus:ring-2 focus:ring-primary/20"
             />
           </div>
-          <div className="relative shrink-0">
+
+          {/* Sort */}
+          <div className="relative">
+            <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort goals"
-              className="h-9 appearance-none rounded-lg bg-surface-container pl-space-sm pr-8 font-label-md text-label-md text-on-surface-variant outline-none transition-colors hover:bg-surface-container-high"
+              className="h-10 appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
             >
               {(Object.keys(SORT_LABEL) as Sort[]).map((s) => (
                 <option key={s} value={s}>
@@ -311,7 +340,7 @@ export default function GoalsPage() {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
           </div>
         </div>
       </section>
@@ -420,6 +449,10 @@ export default function GoalsPage() {
                 setAchieveTarget(goal);
               }}
               onReactivate={handleReactivate}
+              onDelete={(goal) => {
+                setConfirmError(null);
+                setDeleteTarget(goal);
+              }}
             />
           ))}
 
@@ -468,6 +501,18 @@ export default function GoalsPage() {
         error={confirmError}
         onConfirm={confirmCancel}
         onCancel={() => setCancelTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={deleteTarget ? `Delete “${deleteTarget.name}”?` : ""}
+        message="This goal and its history will be permanently deleted. This can't be undone."
+        confirmLabel="Delete goal"
+        cancelLabel="Keep goal"
+        loading={confirming}
+        error={confirmError}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
       />
 
       <ConfirmDialog

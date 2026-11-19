@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Trash2,
   Trophy,
   XCircle,
   type LucideIcon,
@@ -92,6 +93,7 @@ type GoalCardProps = {
   onCancel: (g: Goal) => void;
   onAchieve: (g: Goal) => void;
   onReactivate: (g: Goal) => void;
+  onDelete: (g: Goal) => void;
 };
 
 export function GoalCard({
@@ -104,6 +106,7 @@ export function GoalCard({
   onCancel,
   onAchieve,
   onReactivate,
+  onDelete,
 }: GoalCardProps) {
   const current = Number(goal.current_amount);
   const target = Number(goal.target_amount);
@@ -125,6 +128,7 @@ export function GoalCard({
   if (status === "in_progress" || completed) {
     menu.push({ label: "Cancel goal", icon: XCircle, onClick: () => onCancel(goal), danger: true });
   }
+  menu.push({ label: "Delete goal", icon: Trash2, onClick: () => onDelete(goal), danger: true });
 
   const badge = (() => {
     if (achieved) {
