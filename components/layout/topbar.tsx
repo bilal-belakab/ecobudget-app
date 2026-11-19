@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Sun } from "lucide-react";
+import { Bell, Moon, Sun } from "lucide-react";
 
 import { getUser } from "@/lib/auth";
+import { useTheme } from "@/components/theme-provider";
 
 export function Topbar({ collapsed }: { collapsed: boolean }) {
   const [name, setName] = useState("");
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     setName(getUser()?.full_name ?? "");
@@ -22,9 +24,14 @@ export function Topbar({ collapsed }: { collapsed: boolean }) {
         <button
           type="button"
           title="Toggle theme"
+          onClick={toggleTheme}
           className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
         >
-          <Sun className="h-5 w-5" />
+          {theme === "dark" ? (
+            <Sun className="h-5 w-5" />
+          ) : (
+            <Moon className="h-5 w-5" />
+          )}
         </button>
 
         <button
