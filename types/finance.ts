@@ -104,3 +104,38 @@ export interface GoalHistoryEntry {
   note: string | null;
   created_at: string;
 }
+
+export interface DashboardSpendingItem {
+  category: string;
+  amount: number;
+  percentage: number;
+}
+
+export interface DashboardTransaction extends Transaction {
+  name?: string;
+}
+
+export interface DashboardSummary {
+  month: string;
+  initial_balance: number;
+  current_balance: number;
+  income: number;
+  expenses: number;
+  savings: number;
+  savings_rate: number;
+  goals: { active_count: number; saved: number; target: number };
+  spending_by_category: DashboardSpendingItem[]; // sorted by amount (highest first)
+  recent_transactions: DashboardTransaction[];
+}
+
+export interface YearlyMonth {
+  month: number; // 1-12
+  month_name: string;
+  income: number;
+  expenses: number;
+}
+
+export interface YearlyReport {
+  year: number;
+  months: YearlyMonth[];
+}

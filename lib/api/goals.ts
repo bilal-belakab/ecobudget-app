@@ -82,6 +82,15 @@ export async function achieveGoal(id: string): Promise<Goal> {
   return updateGoal(id, { status: "achieved" });
 }
 
+/** In-progress goals only (own status checked + de-duplicated by id). */
+export async function getInProgressGoals(): Promise<Goal[]> {
+  const goals = await getGoals("in_progress");
+  const byId = new Map<string, Goal>();
+  for (const g of goals) if (g.status === "in_progress") byId.set(g.id, g);
+  return Array.from(byId.values());
+}
+
+/** DELETE /goals/{id} */
 export async function deleteGoal(id: string): Promise<void> {
   await api.delete(`/goals/${id}`);
 }
