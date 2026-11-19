@@ -16,7 +16,7 @@ export function Topbar({ collapsed }: { collapsed: boolean }) {
 
   return (
     <header
-      className={`fixed right-0 top-0 z-40 flex h-20 items-center justify-end bg-surface/80 px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-[left] duration-200 ${
+      className={`fixed right-0 top-0 z-40 flex h-20 items-center justify-end bg-surface/80 px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:border-b dark:border-white/10 backdrop-blur-xl transition-[left] duration-200 ${
         collapsed ? "left-20" : "left-64"
       }`}
     >

@@ -84,11 +84,11 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: #000000;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: #0c0c0c;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: #0c0c0c;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
@@ -107,7 +107,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: #0c0c0c;
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -283,24 +283,24 @@
 
 /* ── Dark-mode overrides for the custom Material-style design tokens ── */
 .dark {
-  --color-background: #0e1218;
-  --color-surface: #0e1218;
-  --color-surface-bright: #1e2430;
-  --color-surface-dim: #0e1218;
-  --color-surface-variant: #3d4947;
+  --color-background: #000000;
+  --color-surface: #000000;
+  --color-surface-bright: #141414;
+  --color-surface-dim: #000000;
+  --color-surface-variant: #262626;
   --color-surface-tint: #6bd8cb;
-  --color-surface-container-lowest: #111820;
-  --color-surface-container-low: #182028;
-  --color-surface-container: #1e2630;
-  --color-surface-container-high: #2a3340;
-  --color-surface-container-highest: #35404e;
-  --color-on-surface: #dae2fd;
-  --color-on-surface-variant: #bcc9c6;
-  --color-on-background: #dae2fd;
-  --color-outline: #879490;
-  --color-outline-variant: #3d4947;
-  --color-inverse-surface: #0a0e14;
-  --color-inverse-on-surface: #dae2fd;
+  --color-surface-container-lowest: #0c0c0c;
+  --color-surface-container-low: #141414;
+  --color-surface-container: #1c1c1c;
+  --color-surface-container-high: #262626;
+  --color-surface-container-highest: #303030;
+  --color-on-surface: #ededed;
+  --color-on-surface-variant: #a3a3a3;
+  --color-on-background: #ededed;
+  --color-outline: #737373;
+  --color-outline-variant: #262626;
+  --color-inverse-surface: #0a0a0a;
+  --color-inverse-on-surface: #ededed;
   --color-inverse-primary: #006a61;
 
   --color-primary: #6bd8cb;
@@ -325,7 +325,7 @@
 
   --color-tertiary: #bcc9c6;
   --color-on-tertiary: #273431;
-  --color-tertiary-container: #3d4947;
+  --color-tertiary-container: #262626;
   --color-on-tertiary-container: #d8e5e2;
   --color-tertiary-fixed: #d8e5e2;
   --color-tertiary-fixed-dim: #bcc9c6;
@@ -338,8 +338,3 @@
   --color-on-error-container: #ffdad6;
 }
 
-/* Ensure primary buttons stay bright with crisp dark text on hover in dark mode */
-.dark .bg-primary:hover {
-  background-color: var(--color-primary-container, #80efe2) !important;
-  color: var(--color-on-primary, #003731) !important;
-}
