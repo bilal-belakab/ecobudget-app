@@ -13,6 +13,7 @@ type Theme = "light" | "dark";
 type ThemeContextValue = {
   theme: Theme;
   toggleTheme: () => void;
+  mounted: boolean;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -23,31 +24,31 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
+  const [mounted, setMounted] = useState(false);
 
   // On mount, pick up the value already applied by the inline <script> in
   // layout.tsx so there is no flash.
   useEffect(() => {
-    const root = document.documentElement;
-    setTheme(root.classList.contains("dark") ? "dark" : "light");
-  }, []);
-
-  const applyTheme = useCallback((next: Theme) => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", next === "dark");
-    localStorage.setItem("theme", next);
-    setTheme(next);
+    setMounted(true);
+    const isDark = document.documentElement.classList.contains("dark");
+    setTheme(isDark ? "dark" : "light");
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      applyTheme(next);
-      return next;
-    });
-  }, [applyTheme]);
+    // Read the true current DOM state directly to avoid any stale state desynchronization
+    const isDark = document.documentElement.classList.contains("dark");
+    const next: Theme = isDark ? "light" : "dark";
+
+    document.documentElement.classList.toggle("dark", next === "dark");
+    try {
+      localStorage.setItem("theme", next);
+    } catch {}
+
+    setTheme(next);
+  }, []);
 
   return (
-    <ThemeContext value={{ theme, toggleTheme }}>
+    <ThemeContext value={{ theme, toggleTheme, mounted }}>
       {children}
     </ThemeContext>
   );

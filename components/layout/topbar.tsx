@@ -8,7 +8,7 @@ import { useTheme } from "@/components/theme-provider";
 
 export function Topbar({ collapsed }: { collapsed: boolean }) {
   const [name, setName] = useState("");
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, mounted } = useTheme();
 
   useEffect(() => {
     setName(getUser()?.full_name ?? "");
@@ -27,7 +27,7 @@ export function Topbar({ collapsed }: { collapsed: boolean }) {
           onClick={toggleTheme}
           className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
         >
-          {theme === "dark" ? (
+          {mounted && theme === "dark" ? (
             <Sun className="h-5 w-5" />
           ) : (
             <Moon className="h-5 w-5" />

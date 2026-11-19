@@ -16,7 +16,8 @@ import {
   Plus,
   Receipt,
   RefreshCw,
-  X,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
@@ -43,12 +44,6 @@ import type {
 } from "@/types/finance";
 
 type TypeFilter = "all" | TransactionType;
-
-const TYPE_LABEL: Record<TypeFilter, string> = {
-  all: "All Types",
-  income: "Income",
-  expense: "Expenses",
-};
 
 export default function TransactionsPage() {
   // ---- data ----
@@ -142,7 +137,6 @@ export default function TransactionsPage() {
   const isReadOnly = !isCurrentMonth;
   const canGoBack = month > minMonth;
   const canGoForward = month < currentMonth();
-  const hasActiveFilters = typeFilter !== "all" || !!categoryFilter || !isCurrentMonth;
 
   // Category dropdown only shows categories that match the type filter
   const filterCategories = categories.filter(
@@ -221,7 +215,7 @@ export default function TransactionsPage() {
       {/* Header */}
       <div className="mb-space-lg flex flex-col justify-between gap-space-md md:flex-row md:items-end">
         <div>
-          <h1 className="font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface">
+          <h1 className="font-headline-display text-headline-display tracking-tight text-on-surface">
             Transactions
           </h1>
           <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
@@ -241,82 +235,88 @@ export default function TransactionsPage() {
       </div>
 
       {/* Metric cards */}
-      <div className="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-              Total Inflow ({monthLabel(month)})
+      <section className="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-3">
+        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
+              Total inflow ({monthLabel(month)})
             </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
-              <ArrowUp className="h-4 w-4" />
-            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
+              <ArrowUp className="h-5 w-5" />
+            </div>
           </div>
-          <div className="mt-space-sm flex items-baseline justify-between">
-            <span className="font-headline-md text-headline-md font-bold tabular-nums text-on-surface">
+          <div className="mt-space-md">
+            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
               {income > 0 ? "+" : ""}
-              {formatAmount(income)}{" "}
-              <span className="text-sm font-normal text-on-surface-variant">DZD</span>
-            </span>
-            <span className="rounded-full bg-secondary-container px-2 py-0.5 text-xs font-semibold text-on-secondary-container">
-              {incomeCount} {incomeCount === 1 ? "entry" : "entries"}
-            </span>
+              {formatAmount(income)} DZD
+            </div>
+            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary">
+              <TrendingUp className="h-4 w-4" />
+              <span>
+                {incomeCount} income {incomeCount === 1 ? "entry" : "entries"}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-              Total Outflow ({monthLabel(month)})
+        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
+              Total outflow ({monthLabel(month)})
             </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-error-container text-on-error-container">
-              <ArrowDown className="h-4 w-4" />
-            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-error-container text-on-error-container">
+              <ArrowDown className="h-5 w-5" />
+            </div>
           </div>
-          <div className="mt-space-sm flex items-baseline justify-between">
-            <span className="font-headline-md text-headline-md font-bold tabular-nums text-on-surface">
+          <div className="mt-space-md">
+            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
               {expenses > 0 ? "-" : ""}
-              {formatAmount(expenses)}{" "}
-              <span className="text-sm font-normal text-on-surface-variant">DZD</span>
-            </span>
-            <span className="rounded-full bg-error-container px-2 py-0.5 text-xs font-semibold text-on-error-container">
-              {expenseCount} {expenseCount === 1 ? "entry" : "entries"}
-            </span>
+              {formatAmount(expenses)} DZD
+            </div>
+            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-error">
+              <TrendingDown className="h-4 w-4" />
+              <span>
+                {expenseCount} expense {expenseCount === 1 ? "entry" : "entries"}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-              Net Balance Change
+        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
+              Net balance change
             </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-fixed text-on-primary-fixed">
-              <PiggyBank className="h-4 w-4" />
-            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-fixed text-on-primary-fixed">
+              <PiggyBank className="h-5 w-5" />
+            </div>
           </div>
-          <div className="mt-space-sm flex items-baseline justify-between">
-            <span
-              className={`font-headline-md text-headline-md font-bold tabular-nums ${
-                balance < 0 ? "text-error" : "text-primary"
+          <div className="mt-space-md">
+            <div
+              className={`font-metric-tabular text-metric-tabular tracking-tight ${
+                balance < 0 ? "text-error" : "text-on-surface"
               }`}
             >
               {balance > 0 ? "+" : balance < 0 ? "-" : ""}
-              {formatAmount(balance)}{" "}
-              <span className="text-sm font-normal text-on-surface-variant">DZD</span>
-            </span>
-            {savingsRate !== null && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  savingsRate < 0
-                    ? "bg-error-container text-on-error-container"
-                    : "bg-secondary-container text-on-secondary-container"
-                }`}
-              >
-                {savingsRate.toFixed(1)}% rate
-              </span>
-            )}
+              {formatAmount(balance)} DZD
+            </div>
+            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
+              {savingsRate !== null ? (
+                <>
+                  <span
+                    className={`font-semibold ${savingsRate < 0 ? "text-error" : "text-primary"}`}
+                  >
+                    {savingsRate.toFixed(1)}%
+                  </span>
+                  <span>of income saved</span>
+                </>
+              ) : (
+                <span className="text-outline">No income this month</span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Main card */}
       <div className="flex flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
@@ -348,6 +348,25 @@ export default function TransactionsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-space-xs">
+              {/* Category filter */}
+              <div className="relative">
+                <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  aria-label="Filter by category"
+                  className="h-10 appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
+                >
+                  <option value="">All Categories</option>
+                  {filterCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+              </div>
+
               {/* Month stepper */}
               <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface">
                 <button
@@ -373,83 +392,7 @@ export default function TransactionsPage() {
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
-
-              {/* Category filter */}
-              <div className="relative">
-                <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  aria-label="Filter by category"
-                  className="h-10 appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
-                >
-                  <option value="">All Categories</option>
-                  {filterCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
-              </div>
             </div>
-          </div>
-
-          {/* Active filters */}
-          <div className="flex flex-wrap items-center gap-space-xs pt-1">
-            <span className="mr-1 font-label-sm text-label-sm text-outline">Active filters:</span>
-
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-medium text-on-surface">
-              {monthLabel(month)}
-              {!isCurrentMonth && (
-                <button
-                  type="button"
-                  aria-label="Reset month"
-                  onClick={() => setMonth(currentMonth())}
-                  className="flex items-center hover:text-error"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </span>
-
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-medium text-on-surface">
-              {TYPE_LABEL[typeFilter]}
-              {typeFilter !== "all" && (
-                <button
-                  type="button"
-                  aria-label="Clear type filter"
-                  onClick={() => changeTypeFilter("all")}
-                  className="flex items-center hover:text-error"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </span>
-
-            {selectedCategory && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-medium text-on-surface">
-                {selectedCategory.name}
-                <button
-                  type="button"
-                  aria-label="Clear category filter"
-                  onClick={() => setCategoryFilter("")}
-                  className="flex items-center hover:text-error"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </span>
-            )}
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearAll}
-                className="ml-1 font-label-sm text-label-sm text-primary hover:underline"
-              >
-                Clear all
-              </button>
-            )}
           </div>
         </div>
 
