@@ -216,7 +216,7 @@ export function TransactionsTable({
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="rounded bg-surface-container-low px-2 py-1 text-xs text-on-surface focus:outline-none"
+              className="rounded bg-surface-container-low px-2 py-1 text-xs text-on-surface dark:bg-surface-container dark:text-on-surface focus:outline-none"
             >
               <option value={10}>10 per page</option>
               <option value={25}>25 per page</option>

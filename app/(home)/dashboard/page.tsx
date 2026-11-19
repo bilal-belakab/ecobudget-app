@@ -355,7 +355,7 @@ export default function DashboardPage() {
                       <span className="font-label-md text-label-md text-on-surface-variant">Income</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-sm bg-primary-fixed-dim" />
+                      <span className="h-3 w-3 rounded-sm bg-error" />
                       <span className="font-label-md text-label-md text-on-surface-variant">Expenses</span>
                     </div>
                   </div>

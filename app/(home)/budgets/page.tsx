@@ -147,12 +147,12 @@ export default function BudgetsPage() {
   // not on whether a single category is over its own budget.
   const overall: { label: string; className: string; bar: string } =
     totalRemaining < 0
-      ? { label: "Over budget", className: "border-red-200 bg-red-100 text-red-800", bar: "bg-error" }
+      ? { label: "Over budget", className: "border-red-200 bg-red-100 text-red-800 dark:border-red-900/50 dark:bg-red-950/60 dark:text-red-300", bar: "bg-error" }
       : overallPct >= 100
-        ? { label: "Budget fully used", className: "border-red-200 bg-red-100 text-red-800", bar: "bg-error" }
+        ? { label: "Budget fully used", className: "border-red-200 bg-red-100 text-red-800 dark:border-red-900/50 dark:bg-red-950/60 dark:text-red-300", bar: "bg-error" }
         : overallPct >= threshold
-          ? { label: "Needs attention", className: "border-amber-200 bg-amber-100 text-amber-800", bar: "bg-amber-500" }
-          : { label: "On track", className: "border-green-200 bg-green-100 text-green-800", bar: "bg-primary" };
+          ? { label: "Needs attention", className: "border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/60 dark:text-amber-300", bar: "bg-amber-500" }
+          : { label: "On track", className: "border-green-200 bg-green-100 text-green-800 dark:border-teal-800/50 dark:bg-teal-950/60 dark:text-teal-300", bar: "bg-primary" };
 
   function openCreate() {
     if (isPastMonth) return;

@@ -19,7 +19,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function FieldError({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600" role="alert">
+    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400" role="alert">
       <AlertCircle className="h-3.5 w-3.5 shrink-0" />
       <span>{children}</span>
     </p>
@@ -62,25 +62,25 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-green-100 selection:text-green-800 sm:p-6 lg:p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-green-100 selection:text-green-800 dark:bg-black dark:text-zinc-100 sm:p-6 lg:p-8">
       <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md">
             <Leaf className="h-6 w-6" strokeWidth={2.2} />
           </div>
-          <span className="text-2xl font-bold tracking-tight text-slate-900">
+          <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
             EcoBudget
           </span>
         </Link>
 
         {/* Card */}
-        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl sm:p-8">
+        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl dark:border-white/10 dark:bg-zinc-900 sm:p-8">
           <div className="mb-6 text-center sm:text-left">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
               Welcome back
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
               Log in to your EcoBudget account
             </p>
           </div>
@@ -88,11 +88,11 @@ export default function LoginPage() {
           {authError && (
             <Alert
               variant="destructive"
-              className="mb-6 rounded-xl border-red-100 bg-red-50 text-red-600"
+              className="mb-6 rounded-xl border-red-100 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-400"
             >
               <AlertCircle className="h-4 w-4" />
               <AlertTitle className="text-xs font-semibold">{errorMsg}</AlertTitle>
-              <AlertDescription className="text-[11px] text-red-500">
+              <AlertDescription className="text-[11px] text-red-500 dark:text-red-400">
                 Make sure caps lock is off or reset your credentials.
               </AlertDescription>
             </Alert>
@@ -102,17 +102,17 @@ export default function LoginPage() {
             {/* Email */}
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
                   Email address
                 </Label>
                 {emailInvalid && (
-                  <span className="text-[11px] font-medium text-red-600">
+                  <span className="text-[11px] font-medium text-red-600 dark:text-red-400">
                     Invalid address
                   </span>
                 )}
               </div>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
                 <Input
                   id="email"
                   name="email"
@@ -134,12 +134,12 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="mb-1.5">
-                <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
+                <Label htmlFor="password" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
                   Password
                 </Label>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
                 <Input
                   id="password"
                   name="password"
@@ -155,7 +155,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 focus:outline-none dark:text-zinc-500 dark:hover:text-zinc-300"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -180,7 +180,7 @@ export default function LoginPage() {
             </div>
           </form>
 
-          <p className="mt-6 text-center text-xs text-slate-500">
+          <p className="mt-6 text-center text-xs text-slate-500 dark:text-zinc-500">
             Don&apos;t have an account?
             <Link
               href="/signup"
@@ -192,7 +192,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 px-2 text-xs text-slate-500 sm:flex-row">
+        <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 px-2 text-xs text-slate-500 dark:text-zinc-500 sm:flex-row">
           <div className="flex items-center gap-1">
             <span>Need help?</span>
             <Link
@@ -202,16 +202,16 @@ export default function LoginPage() {
               Contact support
             </Link>
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-slate-400">
-            <Link href="/privacy" className="hover:text-slate-600">
+          <div className="flex items-center gap-3 text-[11px] text-slate-400 dark:text-zinc-600">
+            <Link href="/privacy" className="hover:text-slate-600 dark:hover:text-zinc-400">
               Privacy
             </Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-slate-600">
+            <Link href="/terms" className="hover:text-slate-600 dark:hover:text-zinc-400">
               Terms
             </Link>
             <span>•</span>
-            <Link href="/security" className="hover:text-slate-600">
+            <Link href="/security" className="hover:text-slate-600 dark:hover:text-zinc-400">
               Security
             </Link>
           </div>

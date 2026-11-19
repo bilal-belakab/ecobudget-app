@@ -82,7 +82,7 @@ export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
               width={BAR_W}
               height={expenseH}
               rx={3}
-              className="fill-primary-fixed-dim transition-opacity hover:opacity-85"
+              className="fill-error transition-opacity hover:opacity-85"
             >
               <title>{`${m.month_name} — Expenses: ${formatAmount(m.expenses)} DZD`}</title>
             </rect>

@@ -56,7 +56,7 @@ function GoalMenu({ items }: { items: MenuItem[] }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-outline-variant/30 bg-surface-container-lowest py-1 shadow-md"
+          className="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-outline-variant/30 dark:border-white/10 bg-surface-container-lowest py-1 shadow-md"
         >
           {items.map(({ label, icon: Icon, onClick, danger }) => (
             <button

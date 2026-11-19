@@ -86,12 +86,12 @@
 .dark {
   --background: #000000;
   --foreground: oklch(0.985 0 0);
-  --card: #0c0c0c;
+  --card: #161616;
   --card-foreground: oklch(0.985 0 0);
-  --popover: #0c0c0c;
+  --popover: #1e1e1e;
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: #6bd8cb;
+  --primary-foreground: #003731;
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -107,10 +107,10 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #0c0c0c;
+  --sidebar: #161616;
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #6bd8cb;
+  --sidebar-primary-foreground: #003731;
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
@@ -129,12 +129,7 @@
   }
 }
 
-
-
-/* Paste this at the END of app/globals.css (after the shadcn blocks).
-   It ports the tailwind.config from your dashboard HTML to Tailwind v4. */
-
-/* Fonts: --font-manrope / --font-public-sans are set in app/layout.tsx */
+/* Fonts */
 @theme inline {
   --font-headline-display: var(--font-manrope), sans-serif;
   --font-headline-lg: var(--font-manrope), sans-serif;
@@ -150,7 +145,7 @@
 }
 
 @theme {
-  /* Colors */
+  /* ── Light-mode Material Design color tokens ── */
   --color-background: #faf8ff;
   --color-surface: #faf8ff;
   --color-surface-bright: #faf8ff;
@@ -203,7 +198,7 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
 
-  /* Spacing (px-space-lg, gap-gutter, pb-space-xl ...) */
+  /* Spacing */
   --spacing-space-xs: 0.25rem;
   --spacing-space-sm: 0.5rem;
   --spacing-space-md: 1rem;
@@ -216,7 +211,7 @@
   --spacing-margin: 2rem;
   --spacing-margin-lg: 3rem;
 
-  /* Type scale (text-headline-lg, text-label-sm ...) */
+  /* Type scale */
   --text-headline-display: 3rem;
   --text-headline-display--line-height: 3.5rem;
   --text-headline-display--letter-spacing: -0.03em;
@@ -281,42 +276,42 @@
   --text-label-sm--font-weight: 600;
 }
 
-/* ── Dark-mode overrides for the custom Material-style design tokens ── */
+/* ── Dark-mode overrides for Material Design tokens ── */
 .dark {
   --color-background: #000000;
   --color-surface: #000000;
-  --color-surface-bright: #141414;
+  --color-surface-bright: #1a1a1a;
   --color-surface-dim: #000000;
-  --color-surface-variant: #262626;
+  --color-surface-variant: #242424;
   --color-surface-tint: #6bd8cb;
-  --color-surface-container-lowest: #0c0c0c;
-  --color-surface-container-low: #141414;
-  --color-surface-container: #1c1c1c;
-  --color-surface-container-high: #262626;
-  --color-surface-container-highest: #303030;
-  --color-on-surface: #ededed;
-  --color-on-surface-variant: #a3a3a3;
-  --color-on-background: #ededed;
-  --color-outline: #737373;
-  --color-outline-variant: #262626;
-  --color-inverse-surface: #0a0a0a;
-  --color-inverse-on-surface: #ededed;
+  --color-surface-container-lowest: #161616;
+  --color-surface-container-low: #1e1e1e;
+  --color-surface-container: #272727;
+  --color-surface-container-high: #303030;
+  --color-surface-container-highest: #3a3a3a;
+  --color-on-surface: #ebebeb;
+  --color-on-surface-variant: #a8a8a8;
+  --color-on-background: #ebebeb;
+  --color-outline: #6e6e6e;
+  --color-outline-variant: #333333;
+  --color-inverse-surface: #111111;
+  --color-inverse-on-surface: #ebebeb;
   --color-inverse-primary: #006a61;
 
+  /* Primary: EcoBudget teal — bright enough to read on dark bg */
   --color-primary: #6bd8cb;
-  --color-on-primary: #003731;
-  /* Hover state for primary buttons in dark mode:
-     A bright, clear mint tone with high contrast against dark text (#003731) */
-  --color-primary-container: #80efe2;
-  --color-on-primary-container: #003731;
+  --color-on-primary: #00302c;
+  /* Hover state: slightly brighter teal, still contrasts with --color-on-primary */
+  --color-primary-container: #5ac4b7;
+  --color-on-primary-container: #00201d;
   --color-primary-fixed: #89f5e7;
   --color-primary-fixed-dim: #6bd8cb;
   --color-on-primary-fixed: #00201d;
-  --color-on-primary-fixed-variant: #005049;
+  --color-on-primary-fixed-variant: #004a44;
 
   --color-secondary: #9ad1cb;
   --color-on-secondary: #003733;
-  --color-secondary-container: #144f4b;
+  --color-secondary-container: #1a3a37;
   --color-on-secondary-container: #b5ede7;
   --color-secondary-fixed: #b5ede7;
   --color-secondary-fixed-dim: #9ad1cb;
@@ -325,16 +320,53 @@
 
   --color-tertiary: #bcc9c6;
   --color-on-tertiary: #273431;
-  --color-tertiary-container: #262626;
+  --color-tertiary-container: #242424;
   --color-on-tertiary-container: #d8e5e2;
   --color-tertiary-fixed: #d8e5e2;
   --color-tertiary-fixed-dim: #bcc9c6;
   --color-on-tertiary-fixed: #121e1c;
   --color-on-tertiary-fixed-variant: #3d4947;
 
-  --color-error: #ffb4ab;
+  --color-error: #ff897a;
   --color-on-error: #690005;
-  --color-error-container: #93000a;
+  --color-error-container: #3a0004;
   --color-on-error-container: #ffdad6;
 }
 
+/* ── Dark mode enforcing rules ── */
+html.dark,
+.dark,
+.dark body {
+  background-color: #000000;
+}
+
+/* Ensure surface tokens never bleed light values in dark mode */
+.dark .bg-surface-container-lowest {
+  background-color: #161616;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.dark .bg-surface-container-low { background-color: #1e1e1e; }
+.dark .bg-surface-container { background-color: #272727; }
+.dark .bg-surface-container-high { background-color: #303030; }
+
+/* Fix budget status badge colors in dark mode */
+.dark .border-green-200 { border-color: #166534 !important; }
+.dark .bg-green-100 { background-color: #052e16 !important; }
+.dark .text-green-800 { color: #86efac !important; }
+.dark .border-amber-200 { border-color: #92400e !important; }
+.dark .bg-amber-100 { background-color: #451a03 !important; }
+.dark .text-amber-800 { color: #fcd34d !important; }
+.dark .border-red-200 { border-color: #991b1b !important; }
+.dark .bg-red-100 { background-color: #450a0a !important; }
+.dark .text-red-800 { color: #fca5a5 !important; }
+
+/* Fix password strength bar in signup dark mode */
+.dark .bg-slate-100 { background-color: #1c1c1c !important; }
+.dark .bg-slate-200 { background-color: #262626 !important; }
+
+/* native select/input backgrounds in dark mode */
+.dark select,
+.dark select option {
+  background-color: #141414;
+  color: #ebebeb;
+}

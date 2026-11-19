@@ -235,7 +235,7 @@ function ProfileSection() {
               type="button"
               onClick={handleSave}
               disabled={!dirty || !valid || saving}
-              className="px-5 py-2.5 rounded-lg bg-primary hover:bg-[#005049] text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+              className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
             >
               {saving ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Check className="w-[18px] h-[18px]" />}
               Save Changes
@@ -521,7 +521,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="px-6 py-2.5 rounded-xl font-label-lg text-label-lg font-semibold bg-primary hover:bg-[#005049] text-on-primary shadow-sm flex items-center gap-2 transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+              className="px-6 py-2.5 rounded-xl font-label-lg text-label-lg font-semibold bg-primary hover:bg-primary-container text-on-primary shadow-sm flex items-center gap-2 transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
             >
               {saving ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <CheckCircle2 className="w-[18px] h-[18px]" />}
               {isEdit ? "Save changes" : "Save category"}
@@ -598,7 +598,7 @@ function DeleteDialog({
             type="button"
             onClick={handleDelete}
             disabled={deleting}
-            className="px-5 py-2 rounded-lg bg-error hover:bg-[#93000a] text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
+            className="px-5 py-2 rounded-lg bg-error hover:bg-error/80 text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
           >
             {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
             Delete
@@ -666,7 +666,7 @@ function CategoriesSection() {
         <button
           type="button"
           onClick={() => setModal({ open: true, category: null })}
-          className="px-3.5 py-2 rounded-lg bg-primary hover:bg-[#005049] text-on-primary font-label-md text-label-md font-semibold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 shrink-0"
+          className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 shrink-0"
         >
           <Plus className="w-[18px] h-[18px]" />
           Add category
@@ -913,7 +913,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={handleDelete}
             disabled={!confirmed || deleting}
-            className="px-5 py-2 rounded-lg bg-error hover:bg-on-error-container text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+            className="px-5 py-2 rounded-lg bg-error hover:bg-error/80 text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
           >
             {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             Delete my account
@@ -950,7 +950,7 @@ function DangerZoneSection() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="px-4 py-2 rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold hover:bg-on-error-container transition-all whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5 shadow-sm active:scale-95"
+          className="px-4 py-2 rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold hover:bg-error/80 transition-all whitespace-nowrap self-start sm:self-auto flex items-center gap-1.5 shadow-sm active:scale-95"
         >
           <Trash2 className="w-[18px] h-[18px]" />
           Delete account

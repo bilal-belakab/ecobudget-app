@@ -145,7 +145,7 @@ function getStrength(value: string): Strength {
 
 function FieldError({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600" role="alert">
+    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400" role="alert">
       <AlertCircle className="h-3.5 w-3.5 shrink-0" />
       <span>{children}</span>
     </p>
@@ -175,11 +175,11 @@ function PasswordField({
 
   return (
     <>
-      <Label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-slate-700">
+      <Label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300">
         {label}
       </Label>
       <div className="relative">
-        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
         <Input
           id={id}
           name={id}
@@ -195,7 +195,7 @@ function PasswordField({
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+          className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 focus:outline-none"
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
@@ -267,25 +267,25 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-green-100 selection:text-green-800 sm:p-6 lg:p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 dark:bg-black p-4 text-slate-800 dark:text-zinc-100 antialiased selection:bg-green-100 selection:text-green-800 sm:p-6 lg:p-8">
       <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md">
             <Leaf className="h-6 w-6" strokeWidth={2.2} />
           </div>
-          <span className="text-2xl font-bold tracking-tight text-slate-900">
+          <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
             EcoBudget
           </span>
         </Link>
 
         {/* Card */}
-        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl sm:p-8">
+        <div className="w-full rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-zinc-900 p-6 shadow-xl sm:p-8">
           <div className="mb-6 text-center sm:text-left">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
               Create your account
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
               Start managing your finances sustainably today
             </p>
           </div>
@@ -293,11 +293,11 @@ export default function SignupPage() {
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             {/* Full name */}
             <div>
-              <Label htmlFor="fullname" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <Label htmlFor="fullname" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300">
                 Full name
               </Label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
                 <Input
                   id="fullname"
                   name="fullname"
@@ -315,11 +315,11 @@ export default function SignupPage() {
 
             {/* Email */}
             <div>
-              <Label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <Label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-zinc-300">
                 Email address
               </Label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
                 <Input
                   id="email"
                   name="email"
@@ -348,17 +348,17 @@ export default function SignupPage() {
               {errors.password && <FieldError>{errors.password}</FieldError>}
 
               <div className="mt-2 space-y-1">
-                <div className="grid h-1.5 w-full grid-cols-3 gap-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="grid h-1.5 w-full grid-cols-3 gap-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                   {[1, 2, 3].map((bar) => (
                     <div
                       key={bar}
                       className={`h-full rounded-full transition-all duration-300 ${
-                        strength.level >= bar ? strength.barColor : "bg-slate-200"
+                        strength.level >= bar ? strength.barColor : "bg-slate-200 dark:bg-zinc-700"
                       }`}
                     />
                   ))}
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-500">
                   <span>{strength.hint}</span>
                   <span className={`font-medium ${strength.textColor}`}>
                     {strength.label}
@@ -382,7 +382,7 @@ export default function SignupPage() {
 
             {/* Terms */}
             <div className="pt-1">
-              <div className="flex items-start gap-2 text-xs text-slate-600">
+              <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-zinc-400">
                 <Checkbox
                   id="terms"
                   checked={terms}
@@ -392,7 +392,7 @@ export default function SignupPage() {
                 />
                 <Label
                   htmlFor="terms"
-                  className="text-xs font-normal leading-snug text-slate-600"
+                  className="text-xs font-normal leading-snug text-slate-600 dark:text-zinc-400"
                 >
                   <span>
                     I agree to the{" "}
@@ -438,7 +438,7 @@ export default function SignupPage() {
             </div>
           </form>
 
-          <p className="mt-6 text-center text-xs text-slate-500">
+          <p className="mt-6 text-center text-xs text-slate-500 dark:text-zinc-500">
             Already have an account?
             <Link
               href="/login"
@@ -450,7 +450,7 @@ export default function SignupPage() {
         </div>
 
         {/* Footer */}
-        <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 px-2 text-xs text-slate-500 sm:flex-row">
+        <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 px-2 text-xs text-slate-500 dark:text-zinc-500 sm:flex-row">
           <div className="flex items-center gap-1">
             <span>Need help?</span>
             <Link
@@ -460,16 +460,16 @@ export default function SignupPage() {
               Contact support
             </Link>
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-slate-400">
-            <Link href="/privacy" className="hover:text-slate-600">
+          <div className="flex items-center gap-3 text-[11px] text-slate-400 dark:text-zinc-600">
+            <Link href="/privacy" className="hover:text-slate-600 dark:hover:text-zinc-400">
               Privacy Policy
             </Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-slate-600">
+            <Link href="/terms" className="hover:text-slate-600 dark:hover:text-zinc-400">
               Terms of Service
             </Link>
             <span>•</span>
-            <Link href="/security" className="hover:text-slate-600">
+            <Link href="/security" className="hover:text-slate-600 dark:hover:text-zinc-400">
               Security
             </Link>
           </div>
