@@ -66,3 +66,41 @@ export interface UpdateBudgetPayload {
   monthly_limit: number;
   alert_enabled: boolean;
 }
+
+export type GoalStatus = "in_progress" | "completed" | "achieved" | "canceled";
+
+export interface Goal {
+  id: string;
+  name: string;
+  description: string | null;
+  target_amount: string; // "120000.00"
+  current_amount: string; // "0.00"
+  target_date?: string | null; // returned by the API but not used by the front
+  icon: string; // exact lucide-react icon name, e.g. "Laptop"
+  status: GoalStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoalPayload {
+  name: string;
+  description?: string;
+  target_amount: number;
+  icon: string;
+}
+
+/** Body of PATCH /goals/{id}. Send only the fields that change. */
+export type GoalUpdatePayload = Partial<GoalPayload> & { status?: GoalStatus };
+
+export interface GoalMoneyPayload {
+  amount: number;
+  note?: string;
+}
+
+export interface GoalHistoryEntry {
+  id: string;
+  type: "deposit" | "withdraw";
+  amount: string;
+  note: string | null;
+  created_at: string;
+}

@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Filter,
   Leaf,
+  Lock,
   PiggyBank,
   Plus,
   Receipt,
@@ -27,6 +28,7 @@ import {
 } from "@/components/transactions/transactions-table";
 import { getErrorMessage } from "@/lib/api/client";
 import { getCategories } from "@/lib/api/categories";
+import { getUser } from "@/lib/auth";
 import {
   deleteTransaction,
   getTransactionById,
@@ -56,6 +58,8 @@ export default function TransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // First month the user can browse = month the account was created
+  const [minMonth, setMinMonth] = useState(currentMonth());
 
   // ---- filters / sorting ----
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -72,6 +76,16 @@ export default function TransactionsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // Account creation month ("YYYY-MM", local time) = first month that can be browsed
+  useEffect(() => {
+    const created = (getUser() as { created_at?: string } | null)?.created_at;
+    if (!created) return;
+    const d = new Date(created);
+    if (!Number.isNaN(d.getTime())) {
+      setMinMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+  }, []);
 
   // Categories: load once
   useEffect(() => {
@@ -124,6 +138,10 @@ export default function TransactionsPage() {
 
   const selectedCategory = categories.find((c) => c.id === categoryFilter);
   const isCurrentMonth = month === currentMonth();
+  // Only the current month can be changed; older months are read-only
+  const isReadOnly = !isCurrentMonth;
+  const canGoBack = month > minMonth;
+  const canGoForward = month < currentMonth();
   const hasActiveFilters = typeFilter !== "all" || !!categoryFilter || !isCurrentMonth;
 
   // Category dropdown only shows categories that match the type filter
@@ -158,11 +176,13 @@ export default function TransactionsPage() {
   }
 
   function openCreate() {
+    if (isReadOnly) return;
     setEditing(null);
     setModalOpen(true);
   }
 
   async function openEdit(t: Transaction) {
+    if (isReadOnly) return;
     setEditLoadingId(t.id);
     try {
       // fetch the latest version of the transaction before editing
@@ -208,14 +228,16 @@ export default function TransactionsPage() {
             Detailed ledger of all your cashflow operations, category distributions, and statements.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex items-center gap-space-xs rounded-lg bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container"
-        >
-          <Plus className="h-5 w-5" />
-          <span>Add transaction</span>
-        </button>
+        {!isReadOnly && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex items-center gap-space-xs rounded-lg bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container"
+          >
+            <Plus className="h-5 w-5" />
+            <span>Add transaction</span>
+          </button>
+        )}
       </div>
 
       {/* Metric cards */}
@@ -331,8 +353,9 @@ export default function TransactionsPage() {
                 <button
                   type="button"
                   aria-label="Previous month"
-                  onClick={() => setMonth((m) => shiftMonth(m, -1))}
-                  className="flex h-10 w-9 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+                  onClick={() => canGoBack && setMonth((m) => shiftMonth(m, -1))}
+                  disabled={!canGoBack}
+                  className="flex h-10 w-9 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -343,8 +366,9 @@ export default function TransactionsPage() {
                 <button
                   type="button"
                   aria-label="Next month"
-                  onClick={() => setMonth((m) => shiftMonth(m, 1))}
-                  className="flex h-10 w-9 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+                  onClick={() => canGoForward && setMonth((m) => shiftMonth(m, 1))}
+                  disabled={!canGoForward}
+                  className="flex h-10 w-9 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -429,6 +453,13 @@ export default function TransactionsPage() {
           </div>
         </div>
 
+        {isReadOnly && (
+          <div className="mx-space-md mb-space-sm flex items-center gap-2 rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
+            <Lock className="h-4 w-4 shrink-0" />
+            <span>{monthLabel(month)} is a past month: transactions are read-only.</span>
+          </div>
+        )}
+
         {/* Content states */}
         {loading && !summary ? (
           <div className="flex flex-col gap-3 px-space-md pb-space-lg">
@@ -470,16 +501,20 @@ export default function TransactionsPage() {
               No transactions in {monthLabel(month)}
             </h3>
             <p className="mx-auto mb-space-lg max-w-md font-body-md text-body-md text-on-surface-variant">
-              Start tracking your spending and income by recording your first transaction.
+              {isReadOnly
+                ? "Past months can't be changed, so transactions can't be added here."
+                : "Start tracking your spending and income by recording your first transaction."}
             </p>
-            <button
-              type="button"
-              onClick={openCreate}
-              className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
-            >
-              <Plus className="h-5 w-5" />
-              <span>Add transaction</span>
-            </button>
+            {!isReadOnly && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
+              >
+                <Plus className="h-5 w-5" />
+                <span>Add transaction</span>
+              </button>
+            )}
           </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-space-md py-16 text-center">
@@ -504,10 +539,12 @@ export default function TransactionsPage() {
               onSort={handleSort}
               onEdit={openEdit}
               onDelete={(t) => {
+                if (isReadOnly) return;
                 setDeleteError(null);
                 setDeleteTarget(t);
               }}
               editingId={editLoadingId}
+              readOnly={isReadOnly}
             />
           </div>
         )}

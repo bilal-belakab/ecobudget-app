@@ -27,6 +27,8 @@ type TransactionsTableProps = {
   onEdit: (t: Transaction) => void;
   onDelete: (t: Transaction) => void;
   editingId: string | null;
+  /** past month: hide edit / delete */
+  readOnly?: boolean;
 };
 
 function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
@@ -46,6 +48,7 @@ export function TransactionsTable({
   onEdit,
   onDelete,
   editingId,
+  readOnly = false,
 }: TransactionsTableProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -89,7 +92,9 @@ export function TransactionsTable({
                   <SortIcon active={sortKey === "amount"} dir={sortDir} />
                 </button>
               </th>
-              <th className="w-24 px-space-md py-3 text-center font-semibold">Actions</th>
+              {!readOnly && (
+                <th className="w-24 px-space-md py-3 text-center font-semibold">Actions</th>
+              )}
             </tr>
           </thead>
 
@@ -157,6 +162,7 @@ export function TransactionsTable({
                     </div>
                   </td>
 
+                  {!readOnly && (
                   <td className="whitespace-nowrap px-space-md py-3.5 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <button
@@ -182,6 +188,7 @@ export function TransactionsTable({
                       </button>
                     </div>
                   </td>
+                  )}
                 </tr>
               );
             })}

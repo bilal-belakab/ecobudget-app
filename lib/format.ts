@@ -54,3 +54,12 @@ export function formatDateTime(iso: string): {
     highlight: false,
   };
 }
+
+/** "17 Nov 2026" */
+export function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
