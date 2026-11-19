@@ -143,12 +143,16 @@ export default function BudgetsPage() {
   const totalRemaining = totalLimit - totalSpent;
   const overallPct = totalLimit > 0 ? (totalSpent / totalLimit) * 100 : 0;
 
-  const overall: { label: string; className: string } =
-    counts.exceeded > 0
-      ? { label: "Over budget", className: "border-red-200 bg-red-100 text-red-800" }
-      : counts.warning > 0 || overallPct >= threshold
-        ? { label: "Needs attention", className: "border-amber-200 bg-amber-100 text-amber-800" }
-        : { label: "On track", className: "border-green-200 bg-green-100 text-green-800" };
+  // The total budget status depends only on overall progress (total spent vs total limit),
+  // not on whether a single category is over its own budget.
+  const overall: { label: string; className: string; bar: string } =
+    totalRemaining < 0
+      ? { label: "Over budget", className: "border-red-200 bg-red-100 text-red-800", bar: "bg-error" }
+      : overallPct >= 100
+        ? { label: "Budget fully used", className: "border-red-200 bg-red-100 text-red-800", bar: "bg-error" }
+        : overallPct >= threshold
+          ? { label: "Needs attention", className: "border-amber-200 bg-amber-100 text-amber-800", bar: "bg-amber-500" }
+          : { label: "On track", className: "border-green-200 bg-green-100 text-green-800", bar: "bg-primary" };
 
   function openCreate() {
     if (isPastMonth) return;
@@ -284,13 +288,7 @@ export default function BudgetsPage() {
               </div>
               <div className="h-4 w-full overflow-hidden rounded-full bg-surface-container p-0.5">
                 <div
-                  className={`h-full rounded-full shadow-sm transition-all duration-500 ${
-                    overallPct >= 100
-                      ? "bg-error"
-                      : overallPct >= threshold
-                        ? "bg-amber-500"
-                        : "bg-primary"
-                  }`}
+                  className={`h-full rounded-full shadow-sm transition-all duration-500 ${overall.bar}`}
                   style={{ width: `${Math.min(100, overallPct)}%` }}
                 />
               </div>
@@ -307,17 +305,18 @@ export default function BudgetsPage() {
       )}
 
       {/* Filter ribbon */}
-      <div className="mb-space-md flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-sm px-space-md shadow-sm md:flex-row md:items-center">
-        <div className="flex items-center gap-space-xs overflow-x-auto pb-1 md:pb-0">
+      <div className="mb-space-md flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm lg:flex-row lg:items-center">
+        {/* Status pills */}
+        <div className="flex w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
           {filterButtons.map(([value, label]) => (
             <button
               key={value}
               type="button"
               onClick={() => setFilter(value)}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 font-label-md text-label-md transition-colors ${
+              className={`whitespace-nowrap rounded-md px-3 py-1 text-xs transition-all ${
                 filter === value
-                  ? "bg-secondary-container font-semibold text-on-secondary-container"
-                  : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high"
+                  ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
+                  : "font-medium text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {label}
@@ -325,30 +324,32 @@ export default function BudgetsPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-space-sm">
-          <div className="relative w-full md:w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+        <div className="flex flex-wrap items-center gap-space-xs">
+          {/* Search */}
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter categories..."
-              className="h-9 w-full rounded-lg bg-surface-container-low pl-9 pr-space-sm font-body-sm text-body-sm text-on-surface outline-none placeholder:text-outline focus:bg-surface-container-lowest"
+              aria-label="Filter categories"
+              className="h-10 w-full rounded-lg bg-surface-container-low pl-9 pr-3 text-xs font-medium text-on-surface outline-none transition-colors placeholder:text-outline hover:bg-surface-container-high focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
           {/* Month stepper */}
-          <div className="flex h-9 shrink-0 items-center rounded-lg border border-outline-variant/30 bg-surface-container-low text-on-surface">
+          <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface">
             <button
               type="button"
               aria-label="Previous month"
               onClick={() => canGoBack && setMonth((m) => shiftMonth(m, -1))}
               disabled={!canGoBack}
-              className="flex h-9 w-8 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
+              className="flex h-10 w-9 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="flex min-w-[8.5rem] items-center justify-center gap-1.5 px-1 font-label-md text-label-md font-semibold">
+            <span className="flex min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
               <CalendarDays className="h-4 w-4 text-outline" />
               {monthLabel(month)}
             </span>
@@ -356,7 +357,7 @@ export default function BudgetsPage() {
               type="button"
               aria-label="Next month"
               onClick={() => setMonth((m) => shiftMonth(m, 1))}
-              className="flex h-9 w-8 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+              className="flex h-10 w-9 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
