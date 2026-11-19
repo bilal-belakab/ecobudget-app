@@ -20,10 +20,10 @@ const STYLES: Record<
     spent: "font-semibold text-on-surface",
   },
   warning: {
-    tile: "bg-amber-100 text-amber-900",
-    badge: "bg-amber-100 text-amber-800 font-bold",
+    tile: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300",
+    badge: "bg-amber-100 text-amber-800 font-bold dark:bg-amber-900/40 dark:text-amber-300",
     bar: "bg-amber-500",
-    remaining: "text-amber-700 font-bold",
+    remaining: "text-amber-700 font-bold dark:text-amber-400",
     spent: "font-semibold text-on-surface",
   },
   exceeded: {

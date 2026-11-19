@@ -42,7 +42,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-inverse-surface/40 p-space-md backdrop-blur-md"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-space-md backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && !loading && onCancel()}
     >
       <div

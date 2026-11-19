@@ -310,7 +310,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-inverse-surface/40 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"
@@ -563,7 +563,7 @@ function DeleteDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       role="alertdialog"
       aria-modal="true"
@@ -846,7 +846,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !deleting && onClose()}
       role="alertdialog"
       aria-modal="true"

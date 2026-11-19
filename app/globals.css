@@ -289,24 +289,26 @@
   --color-surface-dim: #0e1218;
   --color-surface-variant: #3d4947;
   --color-surface-tint: #6bd8cb;
-  --color-surface-container-lowest: #090d12;
-  --color-surface-container-low: #141a22;
-  --color-surface-container: #1a2029;
-  --color-surface-container-high: #232a34;
-  --color-surface-container-highest: #2e353f;
+  --color-surface-container-lowest: #111820;
+  --color-surface-container-low: #182028;
+  --color-surface-container: #1e2630;
+  --color-surface-container-high: #2a3340;
+  --color-surface-container-highest: #35404e;
   --color-on-surface: #dae2fd;
   --color-on-surface-variant: #bcc9c6;
   --color-on-background: #dae2fd;
   --color-outline: #879490;
   --color-outline-variant: #3d4947;
-  --color-inverse-surface: #dae2fd;
-  --color-inverse-on-surface: #283044;
+  --color-inverse-surface: #0a0e14;
+  --color-inverse-on-surface: #dae2fd;
   --color-inverse-primary: #006a61;
 
   --color-primary: #6bd8cb;
   --color-on-primary: #003731;
-  --color-primary-container: #005049;
-  --color-on-primary-container: #89f5e7;
+  /* Hover state for primary buttons in dark mode:
+     A bright, clear mint tone with high contrast against dark text (#003731) */
+  --color-primary-container: #80efe2;
+  --color-on-primary-container: #003731;
   --color-primary-fixed: #89f5e7;
   --color-primary-fixed-dim: #6bd8cb;
   --color-on-primary-fixed: #00201d;
@@ -334,4 +336,10 @@
   --color-on-error: #690005;
   --color-error-container: #93000a;
   --color-on-error-container: #ffdad6;
+}
+
+/* Ensure primary buttons stay bright with crisp dark text on hover in dark mode */
+.dark .bg-primary:hover {
+  background-color: var(--color-primary-container, #80efe2) !important;
+  color: var(--color-on-primary, #003731) !important;
 }
