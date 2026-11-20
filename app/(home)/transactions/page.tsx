@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowDown,
@@ -45,9 +46,13 @@ import type {
 
 type TypeFilter = "all" | TransactionType;
 
-export default function TransactionsPage() {
+function TransactionsContent() {
+  const searchParams = useSearchParams();
+  const searchCategory = searchParams.get("category") ?? "";
+  const searchMonth = searchParams.get("month");
+
   // ---- data ----
-  const [month, setMonth] = useState(currentMonth());
+  const [month, setMonth] = useState(() => searchMonth || currentMonth());
   const [summary, setSummary] = useState<TransactionSummary | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,9 +63,21 @@ export default function TransactionsPage() {
 
   // ---- filters / sorting ----
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState(searchCategory);
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+
+  // Synchronize categoryFilter whenever navigation changes the 'category' query param
+  useEffect(() => {
+    setCategoryFilter(searchCategory);
+  }, [searchCategory]);
+
+  // Synchronize month whenever navigation changes the 'month' query param
+  useEffect(() => {
+    if (searchMonth) {
+      setMonth(searchMonth);
+    }
+  }, [searchMonth]);
 
   // ---- modals ----
   const [modalOpen, setModalOpen] = useState(false);
@@ -353,7 +370,20 @@ export default function TransactionsPage() {
                 <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
                 <select
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCategoryFilter(val);
+                    if (typeof window !== "undefined") {
+                      const params = new URLSearchParams(window.location.search);
+                      if (val) {
+                        params.set("category", val);
+                      } else {
+                        params.delete("category");
+                      }
+                      const qs = params.toString();
+                      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                    }
+                  }}
                   aria-label="Filter by category"
                   className="h-10 appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
                 >
@@ -372,7 +402,19 @@ export default function TransactionsPage() {
                 <button
                   type="button"
                   aria-label="Previous month"
-                  onClick={() => canGoBack && setMonth((m) => shiftMonth(m, -1))}
+                  onClick={() =>
+                    canGoBack &&
+                    setMonth((m) => {
+                      const next = shiftMonth(m, -1);
+                      if (typeof window !== "undefined") {
+                        const params = new URLSearchParams(window.location.search);
+                        params.set("month", next);
+                        const qs = params.toString();
+                        window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                      }
+                      return next;
+                    })
+                  }
                   disabled={!canGoBack}
                   className="flex h-10 w-9 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
@@ -385,7 +427,19 @@ export default function TransactionsPage() {
                 <button
                   type="button"
                   aria-label="Next month"
-                  onClick={() => canGoForward && setMonth((m) => shiftMonth(m, 1))}
+                  onClick={() =>
+                    canGoForward &&
+                    setMonth((m) => {
+                      const next = shiftMonth(m, 1);
+                      if (typeof window !== "undefined") {
+                        const params = new URLSearchParams(window.location.search);
+                        params.set("month", next);
+                        const qs = params.toString();
+                        window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                      }
+                      return next;
+                    })
+                  }
                   disabled={!canGoForward}
                   className="flex h-10 w-9 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
@@ -517,5 +571,25 @@ export default function TransactionsPage() {
         onCancel={() => setDeleteTarget(null)}
       />
     </div>
+  );
+}
+
+export default function TransactionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-[1440px] space-y-space-md pb-space-xl">
+          <div className="h-14 w-64 animate-pulse rounded-xl bg-surface-container-low" />
+          <div className="grid grid-cols-1 gap-space-sm sm:grid-cols-3">
+            <div className="h-32 animate-pulse rounded-xl bg-surface-container-lowest" />
+            <div className="h-32 animate-pulse rounded-xl bg-surface-container-lowest" />
+            <div className="h-32 animate-pulse rounded-xl bg-surface-container-lowest" />
+          </div>
+          <div className="h-96 animate-pulse rounded-xl bg-surface-container-lowest" />
+        </div>
+      }
+    >
+      <TransactionsContent />
+    </Suspense>
   );
 }

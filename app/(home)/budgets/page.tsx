@@ -451,7 +451,7 @@ export default function BudgetsPage() {
               budget={budget}
               status={status}
               editing={editLoadingId === budget.id}
-              readOnly={isPastMonth}
+              month={month}
               onEdit={openEdit}
               onDelete={(b) => {
                 if (isPastMonth) return;
