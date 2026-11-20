@@ -58,7 +58,7 @@ export function NotificationPopover() {
     markAsRead(n.id);
     setOpen(false);
     router.push(
-      `/transactions?category=${encodeURIComponent(n.categoryName)}&month=${n.month}`
+      `/transactions?category=${n.categoryId}&month=${n.month}`
     );
   }
 

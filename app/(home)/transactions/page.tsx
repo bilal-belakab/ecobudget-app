@@ -69,8 +69,16 @@ function TransactionsContent() {
 
   // Synchronize categoryFilter whenever navigation changes the 'category' query param
   useEffect(() => {
-    setCategoryFilter(searchCategory);
-  }, [searchCategory]);
+    if (!searchCategory) {
+      setCategoryFilter("");
+      return;
+    }
+    // If the query param happens to be a category name rather than an ID, resolve to ID
+    const match = categories.find(
+      (c) => c.id === searchCategory || c.name.toLowerCase() === searchCategory.toLowerCase()
+    );
+    setCategoryFilter(match ? match.id : searchCategory);
+  }, [searchCategory, categories]);
 
   // Synchronize month whenever navigation changes the 'month' query param
   useEffect(() => {

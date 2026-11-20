@@ -99,7 +99,7 @@ export function NotificationToast() {
             onClick={() => {
               setToast((prev) => (prev ? { ...prev, visible: false } : null));
               router.push(
-                `/transactions?category=${encodeURIComponent(n.categoryName)}&month=${n.month}`
+                `/transactions?category=${n.categoryId}&month=${n.month}`
               );
             }}
             className={`mt-2 flex items-center gap-1 rounded-md px-2.5 py-1 font-label-sm text-[11px] font-medium transition-colors ${
