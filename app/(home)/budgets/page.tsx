@@ -85,7 +85,9 @@ export default function BudgetsPage() {
   // Expense categories only (for the "New budget" modal)
   useEffect(() => {
     getCategories("expense")
-      .then(setCategories)
+      .then((data) => {
+        setCategories(data.filter((c) => c.type === "expense"));
+      })
       .catch(() => {
         /* the page error banner covers API outages */
       });

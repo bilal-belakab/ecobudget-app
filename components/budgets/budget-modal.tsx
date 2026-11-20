@@ -69,11 +69,10 @@ export function BudgetModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, saving, onClose]);
 
-  // Categories that don't have a budget yet in this month
+  // Categories to select from: show all expense categories
   const available = useMemo(() => {
-    const used = new Set(existing.map((b) => b.category.id));
-    return categories.filter((c) => !used.has(c.id));
-  }, [categories, existing]);
+    return categories.filter((c) => c.type === "expense");
+  }, [categories]);
 
   function handleLimitChange(raw: string) {
     let v = raw.replace(/[^\d.]/g, "");
@@ -100,8 +99,15 @@ export function BudgetModal({
     setSaving(true);
     setApiError(null);
     try {
+      const existingBudget = budget
+        ? null
+        : existing.find((b) => b.category.id === categoryId);
+
       if (budget) {
         await updateBudget(budget.id, { monthly_limit: n, alert_enabled: alertEnabled });
+      } else if (existingBudget) {
+        // If a budget already exists for this category in this month, update it seamlessly
+        await updateBudget(existingBudget.id, { monthly_limit: n, alert_enabled: alertEnabled });
       } else {
         await createBudget({
           category_id: categoryId,
@@ -177,7 +183,7 @@ export function BudgetModal({
               </div>
             ) : available.length === 0 ? (
               <p className="rounded-lg bg-surface-container-low px-space-md py-3 font-body-sm text-body-sm text-on-surface-variant">
-                Every expense category already has a budget for {monthLabel(month)}.
+                No expense categories found. Please add an expense category in Settings first.
               </p>
             ) : (
               <>
