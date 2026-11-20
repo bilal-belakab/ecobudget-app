@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 
 import { getUser } from "@/lib/auth";
 import { useTheme } from "@/components/theme-provider";
+import { NotificationPopover } from "@/components/notifications/notification-popover";
 
 export function Topbar({ collapsed }: { collapsed: boolean }) {
   const [name, setName] = useState("");
@@ -34,14 +35,7 @@ export function Topbar({ collapsed }: { collapsed: boolean }) {
           )}
         </button>
 
-        <button
-          type="button"
-          title="Notifications"
-          className="relative flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
-        </button>
+        <NotificationPopover />
 
         <div className="flex items-center gap-space-sm pl-space-xs">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-label-lg font-bold text-on-secondary-container">

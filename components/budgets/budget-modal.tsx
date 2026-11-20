@@ -110,6 +110,8 @@ export function BudgetModal({
           alert_enabled: alertEnabled,
         });
       }
+      // Notify the notification system that data changed
+      window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "budget" } }));
       onSaved();
       onClose();
     } catch (err) {

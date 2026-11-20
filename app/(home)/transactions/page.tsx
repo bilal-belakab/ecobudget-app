@@ -213,6 +213,7 @@ function TransactionsContent() {
     setDeleteError(null);
     try {
       await deleteTransaction(deleteTarget.id);
+      window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
       setDeleteTarget(null);
       reload();
     } catch (err) {

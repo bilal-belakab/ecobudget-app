@@ -179,6 +179,7 @@ export default function BudgetsPage() {
     setDeleteError(null);
     try {
       await deleteBudget(deleteTarget.id);
+      window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "budget" } }));
       setDeleteTarget(null);
       reload();
     } catch (err) {

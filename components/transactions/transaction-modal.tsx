@@ -144,6 +144,8 @@ export function TransactionModal({
       } else {
         await createTransaction(payload);
       }
+      // Notify the notification system that data changed
+      window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
       onSaved();
       onClose();
     } catch (err) {
