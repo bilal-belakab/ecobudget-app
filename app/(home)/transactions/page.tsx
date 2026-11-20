@@ -508,7 +508,7 @@ export default function TransactionsPage() {
         title="Delete transaction?"
         message={
           deleteTarget
-            ? `“${deleteTarget.description}” (${formatAmount(deleteTarget.amount)} DZD) will be permanently removed.`
+            ? `“${deleteTarget.name || deleteTarget.description}” (${formatAmount(deleteTarget.amount)} DZD) will be permanently removed.`
             : ""
         }
         loading={deleting}

@@ -42,6 +42,8 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "-" : ""}${formatAmount(n
 
 export default function DashboardPage() {
   const [month, setMonth] = useState(currentMonth());
+  // First month the user can browse = month the account was created
+  const [minMonth, setMinMonth] = useState(currentMonth());
   const year = Number(month.slice(0, 4));
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -60,7 +62,18 @@ export default function DashboardPage() {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    setFirstName((getUser()?.full_name ?? "").split(" ")[0]);
+    const user = getUser();
+    setFirstName((user?.full_name ?? "").split(" ")[0]);
+
+    // "YYYY-MM" (local time) of the account creation date, from created_at
+    const created = (user as { created_at?: string } | null)?.created_at;
+    if (created) {
+      const d = new Date(created);
+      if (!Number.isNaN(d.getTime())) {
+        setMinMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      }
+    }
+
     getCategories()
       .then(setCategories)
       .catch(() => {
@@ -152,6 +165,8 @@ export default function DashboardPage() {
   const expenses = summary?.expenses ?? 0;
   const expensesOfIncome = income > 0 ? (expenses / income) * 100 : null;
 
+  const canGoBack = month > minMonth;
+
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-gutter-lg pb-space-xl">
       {/* Greeting + actions */}
@@ -171,8 +186,9 @@ export default function DashboardPage() {
             <button
               type="button"
               aria-label="Previous month"
-              onClick={() => setMonth((m) => shiftMonth(m, -1))}
-              className="flex h-10 w-9 items-center justify-center rounded-l-xl text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+              onClick={() => canGoBack && setMonth((m) => shiftMonth(m, -1))}
+              disabled={!canGoBack}
+              className="flex h-10 w-9 items-center justify-center rounded-l-xl text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -469,9 +485,9 @@ export default function DashboardPage() {
                 <div className="w-full overflow-x-auto">
                   <table className="w-full border-collapse text-left">
                     <thead>
-                      <tr className="bg-secondary-container/40 font-label-sm uppercase tracking-wider text-on-secondary-fixed-variant">
+                      <tr className="bg-secondary-container/40 dark:bg-surface-container-low font-label-sm uppercase tracking-wider text-on-secondary-fixed-variant dark:text-secondary border-b border-transparent dark:border-surface-container-high">
                         <th className="px-space-lg py-space-sm font-semibold">Date</th>
-                        <th className="px-space-md py-space-sm font-semibold">Description</th>
+                        <th className="px-space-md py-space-sm font-semibold">Name</th>
                         <th className="px-space-md py-space-sm font-semibold">Category</th>
                         <th className="px-space-lg py-space-sm text-right font-semibold">Amount</th>
                       </tr>
@@ -481,6 +497,9 @@ export default function DashboardPage() {
                         const when = formatDateTime(t.created_at);
                         const isExpense = t.type === "expense";
                         const color = t.category.color;
+                        // older rows have no name: show their description as the title instead
+                        const title = t.name || t.description || "—";
+                        const subtitle = t.name ? t.description : null;
                         return (
                           <tr key={t.id} className="transition-colors hover:bg-surface-container-low">
                             <td className="whitespace-nowrap px-space-lg py-space-md text-outline">
@@ -493,8 +512,13 @@ export default function DashboardPage() {
                                 when.day
                               )}
                             </td>
-                            <td className="whitespace-nowrap px-space-md py-space-md font-medium text-on-surface">
-                              {t.name || t.description}
+                            <td className="px-space-md py-space-md">
+                              <div className="flex max-w-[240px] flex-col">
+                                <span className="truncate font-medium text-on-surface">{title}</span>
+                                {subtitle && (
+                                  <span className="truncate text-xs text-outline">{subtitle}</span>
+                                )}
+                              </div>
                             </td>
                             <td className="whitespace-nowrap px-space-md py-space-md">
                               <span

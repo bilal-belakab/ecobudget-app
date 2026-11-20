@@ -14,7 +14,8 @@ export interface Transaction {
   id: string;
   type: TransactionType;
   amount: string; // the API returns decimals as strings, e.g. "2500.00"
-  description: string;
+  name?: string | null; // short title; older transactions have none
+  description: string | null; // optional longer text
   payment_method: string;
   created_at: string;
   updated_at: string;
@@ -32,7 +33,8 @@ export interface TransactionSummary {
 export interface TransactionPayload {
   type: TransactionType;
   amount: number;
-  description: string;
+  name: string;
+  description?: string;
   payment_method: string;
   category_id: string;
 }
@@ -111,9 +113,8 @@ export interface DashboardSpendingItem {
   percentage: number;
 }
 
-export interface DashboardTransaction extends Transaction {
-  name?: string;
-}
+// `name` is already part of Transaction
+export type DashboardTransaction = Transaction;
 
 export interface DashboardSummary {
   month: string;

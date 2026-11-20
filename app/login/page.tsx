@@ -54,7 +54,7 @@ export default function LoginPage() {
       const { user, token } = await login(email, password);
       if (!token) throw new Error("No token returned by the server");
       saveSession(token, user);
-      router.replace("/transactions");    //####################################
+      router.replace("/dashboard");   //####################################
     } catch (err) {
       setErrorMsg(getErrorMessage(err, "Incorrect email or password. Please try again."));
       setStatus("error");

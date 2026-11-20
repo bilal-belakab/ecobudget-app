@@ -21,7 +21,7 @@ const QUICK_AMOUNTS = [500, 1000, 2500, 5000];
 
 type Errors = {
   amount?: string;
-  description?: string;
+  name?: string;
   category?: string;
 };
 
@@ -50,6 +50,7 @@ export function TransactionModal({
 
   const [type, setType] = useState<TransactionType>("expense");
   const [amount, setAmount] = useState("");
+  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -62,11 +63,14 @@ export function TransactionModal({
     if (transaction) {
       setType(transaction.type);
       setAmount(String(Number(transaction.amount)));
-      setDescription(transaction.description);
+      // older rows have no name yet: their description becomes the name
+      setName(transaction.name ?? transaction.description ?? "");
+      setDescription(transaction.name ? (transaction.description ?? "") : "");
       setCategoryId(transaction.category.id);
     } else {
       setType("expense");
       setAmount("");
+      setName("");
       setDescription("");
       setCategoryId("");
     }
@@ -113,7 +117,7 @@ export function TransactionModal({
     if (!amount || Number.isNaN(n) || n <= 0) {
       next.amount = "Please enter an amount greater than 0";
     }
-    if (!description.trim()) next.description = "Please enter a description";
+    if (!name.trim()) next.name = "Please enter a name";
     if (!categoryId) next.category = "Please choose a category";
     return next;
   }
@@ -130,7 +134,8 @@ export function TransactionModal({
       const payload = {
         type,
         amount: Number(amount),
-        description: description.trim(),
+        name: name.trim(),
+        description: description.trim() || undefined, // optional
         payment_method: "cash", // the app only supports cash
         category_id: categoryId,
       };
@@ -271,32 +276,30 @@ export function TransactionModal({
             </div>
           </div>
 
-          {/* Description */}
+          {/* Name */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="transaction-description" className={labelClass}>
-                Description *
+              <label htmlFor="transaction-name" className={labelClass}>
+                Name *
               </label>
-              <span className="font-label-sm text-label-sm text-outline">
-                {description.length}/140
-              </span>
+              <span className="font-label-sm text-label-sm text-outline">{name.length}/80</span>
             </div>
             <input
-              id="transaction-description"
+              id="transaction-name"
               type="text"
-              maxLength={140}
+              maxLength={80}
               placeholder="e.g., Carrefour Market, Electric Bill, Salary"
-              value={description}
+              value={name}
               onChange={(e) => {
-                setDescription(e.target.value);
-                if (errors.description) setErrors((er) => ({ ...er, description: undefined }));
+                setName(e.target.value);
+                if (errors.name) setErrors((er) => ({ ...er, name: undefined }));
               }}
-              className={`${fieldClass} ${errors.description ? "ring-2 ring-error" : ""}`}
+              className={`${fieldClass} ${errors.name ? "ring-2 ring-error" : ""}`}
             />
-            {errors.description && (
+            {errors.name && (
               <div className="flex items-center gap-1.5 px-1 text-error">
                 <AlertCircle className="h-4 w-4" />
-                <span className="font-body-sm text-body-sm font-medium">{errors.description}</span>
+                <span className="font-body-sm text-body-sm font-medium">{errors.name}</span>
               </div>
             )}
           </div>
@@ -341,6 +344,27 @@ export function TransactionModal({
                 <span className="font-body-sm text-body-sm font-medium">{errors.category}</span>
               </div>
             )}
+          </div>
+
+          {/* Description (optional) */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="transaction-description" className={labelClass}>
+                Description
+              </label>
+              <span className="font-label-sm text-label-sm text-outline">
+                Optional • {description.length}/200
+              </span>
+            </div>
+            <textarea
+              id="transaction-description"
+              rows={2}
+              maxLength={200}
+              placeholder="e.g., Weekly family groceries & supplies"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full resize-none rounded-lg bg-surface-container-low px-space-md py-2.5 font-body-md text-body-md text-on-surface shadow-sm outline-none transition-all placeholder:text-outline/70 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
+            />
           </div>
 
           {apiError && (

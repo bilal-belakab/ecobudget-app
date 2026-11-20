@@ -80,7 +80,7 @@ export function TransactionsTable({
                   <SortIcon active={sortKey === "date"} dir={sortDir} />
                 </button>
               </th>
-              <th className="px-space-md py-3 font-semibold">Description</th>
+              <th className="px-space-md py-3 font-semibold">Name</th>
               <th className="px-space-md py-3 font-semibold">Category</th>
               <th className="px-space-md py-3 text-right font-semibold">
                 <button
@@ -103,6 +103,9 @@ export function TransactionsTable({
               const when = formatDateTime(t.created_at);
               const isExpense = t.type === "expense";
               const color = t.category.color;
+              // older rows have no name: show their description as the title instead
+              const title = t.name || t.description || "—";
+              const subtitle = t.name ? t.description : null;
 
               return (
                 <tr key={t.id} className="transition-colors hover:bg-surface-container-low/70">
@@ -125,9 +128,12 @@ export function TransactionsTable({
                       >
                         <CategoryIcon name={t.category.icon} className="h-5 w-5" />
                       </div>
-                      <span className="min-w-0 truncate font-semibold text-on-surface">
-                        {t.description}
-                      </span>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate font-semibold text-on-surface">{title}</span>
+                        {subtitle && (
+                          <span className="truncate text-xs text-outline">{subtitle}</span>
+                        )}
+                      </div>
                     </div>
                   </td>
 
