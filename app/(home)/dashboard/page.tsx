@@ -479,7 +479,7 @@ export default function DashboardPage() {
 
               {summary.recent_transactions.length === 0 ? (
                 <p className="px-space-lg pb-space-xl pt-space-md text-center font-body-md text-body-md text-on-surface-variant">
-                  No transactions yet. Add your first one.
+                  No transactions yet.
                 </p>
               ) : (
                 <div className="w-full overflow-x-auto">

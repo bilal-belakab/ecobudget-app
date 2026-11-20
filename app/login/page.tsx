@@ -1,9 +1,10 @@
 "use client";
 
 import { FormEvent, ReactNode, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, Leaf, Loader2, Lock, Mail } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -66,9 +67,14 @@ export default function LoginPage() {
       <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-on-primary shadow-md">
-            <Leaf className="h-6 w-6" strokeWidth={2.2} />
-          </div>
+          <Image
+            src="/icon.png"
+            alt="EcoBudget Logo"
+            width={40}
+            height={40}
+            priority
+            className="h-10 w-10 shrink-0 object-contain rounded-xl shadow-md"
+          />
           <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
             EcoBudget
           </span>

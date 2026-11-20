@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,7 +9,6 @@ import {
   Flag,
   HelpCircle,
   LayoutGrid,
-  Leaf,
   LogOut,
   PieChart,
   Receipt,
@@ -87,9 +87,14 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             collapsed ? "justify-center" : "px-space-lg"
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
-            <Leaf className="h-5 w-5" strokeWidth={2.2} />
-          </div>
+          <Image
+            src="/icon.png"
+            alt="EcoBudget Logo"
+            width={36}
+            height={36}
+            priority
+            className="h-9 w-9 shrink-0 object-contain rounded-xl"
+          />
           {!collapsed && (
             <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
               EcoBudget

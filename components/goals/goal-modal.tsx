@@ -138,8 +138,6 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
         aria-modal="true"
         className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
       >
-        <div className="h-1.5 w-full bg-gradient-to-r from-primary via-primary-container to-secondary" />
-
         <div className="flex items-start justify-between p-space-lg pb-0">
           <div>
             <h2 className="font-headline-md text-headline-md font-bold text-on-surface">

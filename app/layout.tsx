@@ -27,6 +27,10 @@ const publicSans = Public_Sans({
 export const metadata: Metadata = {
   title: "EcoBudget",
   description: "Track expenses, set budgets, and reach your savings goals.",
+  icons: {
+    icon: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 /**

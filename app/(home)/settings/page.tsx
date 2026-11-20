@@ -317,7 +317,6 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
       aria-labelledby="category-modal-title"
     >
       <div className="relative w-full max-w-[560px] bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden my-auto">
-        <div className="h-1.5 w-full bg-gradient-to-r from-primary via-primary-container to-secondary" />
         <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
           {/* Header */}
           <div className="flex items-center justify-between">
