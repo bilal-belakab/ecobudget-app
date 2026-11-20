@@ -196,7 +196,7 @@ export default function BudgetsPage() {
   ];
 
   return (
-    <div className="flex w-full flex-col">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
       {/* Header */}
       <div className="mb-space-lg flex flex-col justify-between gap-space-md pt-space-xs md:flex-row md:items-end">
         <div className="flex flex-col">

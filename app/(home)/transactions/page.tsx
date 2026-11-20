@@ -228,7 +228,7 @@ function TransactionsContent() {
   const savingsRate = income > 0 ? (balance / income) * 100 : null;
 
   return (
-    <div className="flex w-full flex-col">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
       {/* Header */}
       <div className="mb-space-lg flex flex-col justify-between gap-space-md md:flex-row md:items-end">
         <div>

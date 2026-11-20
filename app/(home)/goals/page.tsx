@@ -206,7 +206,7 @@ export default function GoalsPage() {
   ];
 
   return (
-    <div className="flex w-full flex-col">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
       {/* Header */}
       <header className="mb-space-lg flex flex-col items-start justify-between gap-space-md md:flex-row md:items-center">
         <div className="flex flex-col gap-space-xs">

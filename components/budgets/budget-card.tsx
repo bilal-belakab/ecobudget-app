@@ -4,7 +4,7 @@ import { BellOff, ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { CategoryIcon } from "@/components/transactions/category-icon";
-import { formatAmount } from "@/lib/format";
+import { currentMonth, formatAmount } from "@/lib/format";
 import type { Budget } from "@/types/finance";
 
 export type BudgetStatus = "healthy" | "warning" | "exceeded";
@@ -50,6 +50,7 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
   const width = Math.max(0, Math.min(100, budget.percentage));
   // A full budget (100%) is shown as red, not only once it is exceeded
   const isFull = budget.remaining <= 0 || budget.percentage >= 100;
+  const isFutureMonth = month > currentMonth();
   const s = STYLES[isFull ? "exceeded" : status];
 
   return (
@@ -109,15 +110,17 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
 
         {/* Actions */}
         <div className="flex shrink-0 items-center justify-end gap-space-xs">
-          {/* View Transactions link */}
-          <Link
-            href={`/transactions?category=${budget.category.id}&month=${month}`}
-            title="View transactions for this category"
-            className="flex h-8 items-center gap-1.5 rounded-lg px-space-sm font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
-          >
-            <span className="hidden sm:inline">View Transactions</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
+          {/* View Transactions link (hidden for future months) */}
+          {!isFutureMonth && (
+            <Link
+              href={`/transactions?category=${budget.category.id}&month=${month}`}
+              title="View transactions for this category"
+              className="flex h-8 items-center gap-1.5 rounded-lg px-space-sm font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+            >
+              <span className="hidden sm:inline">View Transactions</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          )}
 
           <button
             type="button"
