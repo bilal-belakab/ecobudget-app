@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { CashflowChart } from "@/components/dashboard/cashflow-chart";
+import { AiSmartInsights } from "@/components/dashboard/ai-smart-insights";
 import { SpendingDonut, type DonutSlice } from "@/components/dashboard/spending-donut";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
@@ -455,6 +456,14 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {/* AI Smart Insights */}
+          <AiSmartInsights
+            month={month}
+            summary={summary}
+            goals={goals}
+            onSelectCurrentMonth={() => setMonth(currentMonth())}
+          />
 
           {/* Recent transactions + goals */}
           <div className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-12">

@@ -140,3 +140,23 @@ export interface YearlyReport {
   year: number;
   months: YearlyMonth[];
 }
+
+export type InsightType = "unusual_spending" | "saving_tip" | "budget_alert";
+
+export interface AiInsight {
+  type: InsightType | string;
+  title: string;
+  message: string;
+}
+
+export interface InsightsResponse {
+  insights: AiInsight[];
+}
+
+export interface InsightsPayload {
+  month: string;
+  transactions?: Transaction[] | unknown[];
+  budgets?: Budget[] | unknown[];
+  goals?: Goal[] | unknown[];
+  summary?: DashboardSummary | unknown;
+}
