@@ -24,6 +24,8 @@ import {
 } from "@/lib/api/categories";
 import { getErrorMessage } from "@/lib/api/client";
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
+import { useUndo } from "@/context/undo-context";
 import { clearSession } from "@/lib/auth";
 import {
   deleteCurrentUser,
@@ -231,6 +233,19 @@ function ProfileSection() {
                 Changes saved
               </span>
             )}
+            {dirty && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFullName(user?.full_name ?? "");
+                  setEmail(user?.email ?? "");
+                }}
+                disabled={saving}
+                className="px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg font-medium transition-all"
+              >
+                Discard changes
+              </button>
+            )}
             <button
               type="button"
               onClick={handleSave}
@@ -267,6 +282,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showDiscard, setShowDiscard] = useState(false);
 
   const trimmed = name.trim();
   const duplicate = existing.some(
@@ -282,11 +298,45 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
 
   const colorName = COLORS.find((c) => c.hex === color)?.name ?? "Custom";
 
+  const isDirty = useMemo(() => {
+    if (category) {
+      return (
+        name !== category.name ||
+        type !== category.type ||
+        icon !== category.icon ||
+        color !== category.color.toUpperCase()
+      );
+    }
+    return (
+      name.trim() !== "" ||
+      type !== "expense" ||
+      icon !== "ShoppingBag" ||
+      color !== "#00685F"
+    );
+  }, [category, name, type, icon, color]);
+
+  function requestClose() {
+    if (saving) return;
+    if (isDirty) {
+      setShowDiscard(true);
+    } else {
+      onClose();
+    }
+  }
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        if (showDiscard) {
+          setShowDiscard(false);
+        } else {
+          requestClose();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [saving, isDirty, showDiscard]);
 
   const handleSave = async () => {
     setTouched(true);
@@ -309,37 +359,39 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="category-modal-title"
-    >
-      <div className="relative w-full max-w-[560px] bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden my-auto">
-        <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <h2
-                id="category-modal-title"
-                className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto"
+        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="category-modal-title"
+      >
+        <div className="relative w-full max-w-[560px] bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden my-auto">
+          <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex flex-col">
+                <h2
+                  id="category-modal-title"
+                  className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight"
+                >
+                  {isEdit ? "Edit category" : "New category"}
+                </h2>
+                <p className="font-body-sm text-body-sm text-outline mt-0.5">
+                  Choose a name, an icon and a color for this category.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={requestClose}
+                disabled={saving}
+                title="Close"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-low transition-colors"
               >
-                {isEdit ? "Edit category" : "New category"}
-              </h2>
-              <p className="font-body-sm text-body-sm text-outline mt-0.5">
-                Choose a name, an icon and a color for this category.
-              </p>
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              title="Close"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-low transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
 
           {/* Live preview */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container-low/70 flex items-center gap-3.5">
@@ -511,7 +563,8 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-surface-container-low">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
+              disabled={saving}
               className="px-5 py-2.5 rounded-xl font-label-lg text-label-lg font-semibold text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
             >
               Cancel
@@ -529,7 +582,17 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
         </div>
       </div>
     </div>
-  );
+
+    <DiscardChangesDialog
+      open={showDiscard}
+      onKeepEditing={() => setShowDiscard(false)}
+      onDiscard={() => {
+        setShowDiscard(false);
+        onClose();
+      }}
+    />
+  </>
+);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -547,13 +610,28 @@ function DeleteDialog({
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { showUndo } = useUndo();
 
   const handleDelete = async () => {
     setDeleting(true);
     setError(null);
+    const target = category;
     try {
-      await deleteCategory(category.id);
+      await deleteCategory(target.id);
       onDeleted();
+      showUndo({
+        message: `Category “${target.name}” deleted`,
+        onUndo: async () => {
+          await createCategory({
+            name: target.name,
+            type: target.type,
+            icon: target.icon,
+            color: target.color,
+          });
+          onDeleted();
+          window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "category" } }));
+        },
+      });
     } catch (e) {
       setError(getErrorMessage(e, "Could not delete the category."));
       setDeleting(false);

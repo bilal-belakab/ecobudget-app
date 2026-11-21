@@ -18,7 +18,8 @@ import {
 import { BudgetCard, type BudgetStatus } from "@/components/budgets/budget-card";
 import { BudgetModal } from "@/components/budgets/budget-modal";
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
-import { deleteBudget, getBudgetById, getBudgets } from "@/lib/api/budgets";
+import { createBudget, deleteBudget, getBudgetById, getBudgets } from "@/lib/api/budgets";
+import { useUndo } from "@/context/undo-context";
 import { getCategories } from "@/lib/api/categories";
 import { getErrorMessage } from "@/lib/api/client";
 import { getUser } from "@/lib/auth";
@@ -45,6 +46,7 @@ function daysLeft(month: string): number {
 }
 
 export default function BudgetsPage() {
+  const { showUndo } = useUndo();
   const [month, setMonth] = useState(currentMonth());
   const [budgets, setBudgets] = useState<Budget[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -177,13 +179,28 @@ export default function BudgetsPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteBudget(deleteTarget.id);
+      await deleteBudget(target.id);
       window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "budget" } }));
       setDeleteTarget(null);
       reload();
+
+      showUndo({
+        message: `Budget for “${target.category.name}” deleted`,
+        onUndo: async () => {
+          await createBudget({
+            category_id: target.category.id,
+            month: target.month.slice(0, 7),
+            monthly_limit: Number(target.monthly_limit),
+            alert_enabled: target.alert_enabled,
+          });
+          reload();
+          window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "budget" } }));
+        },
+      });
     } catch (err) {
       setDeleteError(getErrorMessage(err));
     } finally {

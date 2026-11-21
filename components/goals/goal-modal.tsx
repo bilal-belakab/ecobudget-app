@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Plus, Save, Target, X } from "lucide-react";
 
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { createGoal, updateGoal } from "@/lib/api/goals";
 import { getErrorMessage } from "@/lib/api/client";
 import { formatAmount } from "@/lib/format";
@@ -55,6 +56,7 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
   const [errors, setErrors] = useState<Errors>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showDiscard, setShowDiscard] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -72,14 +74,50 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
     setErrors({});
     setApiError(null);
     setSaving(false);
+    setShowDiscard(false);
   }, [open, goal]);
+
+  const isDirty = useMemo(() => {
+    if (goal) {
+      const initialAmount = String(Number(goal.target_amount));
+      return (
+        name !== goal.name ||
+        description !== (goal.description ?? "") ||
+        amount !== initialAmount ||
+        icon !== goal.icon
+      );
+    }
+    return (
+      name.trim() !== "" ||
+      description.trim() !== "" ||
+      amount.trim() !== "" ||
+      icon !== "PiggyBank"
+    );
+  }, [goal, name, description, amount, icon]);
+
+  function requestClose() {
+    if (saving) return;
+    if (isDirty) {
+      setShowDiscard(true);
+    } else {
+      onClose();
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !saving && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        if (showDiscard) {
+          setShowDiscard(false);
+        } else {
+          requestClose();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, saving, onClose]);
+  }, [open, saving, isDirty, showDiscard]);
 
   function handleAmountChange(raw: string) {
     let v = raw.replace(/[^\d.]/g, "");
@@ -129,34 +167,35 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
-    >
+    <>
       <div
-        role="dialog"
-        aria-modal="true"
-        className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
+        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
       >
-        <div className="flex items-start justify-between p-space-lg pb-0">
-          <div>
-            <h2 className="font-headline-md text-headline-md font-bold text-on-surface">
-              {isEdit ? "Edit goal" : "New goal"}
-            </h2>
-            <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
-              Set a savings target and track your progress over time.
-            </p>
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        >
+          <div className="flex items-start justify-between p-space-lg pb-0">
+            <div>
+              <h2 className="font-headline-md text-headline-md font-bold text-on-surface">
+                {isEdit ? "Edit goal" : "New goal"}
+              </h2>
+              <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                Set a savings target and track your progress over time.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close dialog"
+              onClick={requestClose}
+              disabled={saving}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container hover:text-on-surface"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={onClose}
-            disabled={saving}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container hover:text-on-surface"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="flex max-h-[70vh] flex-col gap-space-lg overflow-y-auto p-space-lg">
@@ -323,7 +362,7 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
             <div className="ml-auto flex items-center justify-end gap-space-sm">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 disabled={saving}
                 className="rounded-lg bg-surface-container-lowest px-space-lg py-2.5 font-label-lg text-label-lg text-on-surface shadow-sm transition-colors hover:bg-surface-container disabled:opacity-50"
               >
@@ -348,5 +387,15 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
         </form>
       </div>
     </div>
-  );
+
+    <DiscardChangesDialog
+      open={showDiscard}
+      onKeepEditing={() => setShowDiscard(false)}
+      onDiscard={() => {
+        setShowDiscard(false);
+        onClose();
+      }}
+    />
+  </>
+);
 }

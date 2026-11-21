@@ -23,10 +23,12 @@ import { getErrorMessage } from "@/lib/api/client";
 import {
   achieveGoal,
   cancelGoal,
+  createGoal,
   deleteGoal,
   getAllGoals,
   reactivateGoal,
 } from "@/lib/api/goals";
+import { useUndo } from "@/context/undo-context";
 import { formatAmount } from "@/lib/format";
 import type { Goal, GoalStatus } from "@/types/finance";
 
@@ -46,6 +48,7 @@ const progressOf = (g: Goal) => {
 };
 
 export default function GoalsPage() {
+  const { showUndo } = useUndo();
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -169,12 +172,27 @@ export default function GoalsPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setConfirming(true);
     setConfirmError(null);
     try {
-      await deleteGoal(deleteTarget.id);
+      await deleteGoal(target.id);
       setDeleteTarget(null);
       reload();
+
+      showUndo({
+        message: `Goal “${target.name}” deleted`,
+        onUndo: async () => {
+          await createGoal({
+            name: target.name,
+            description: target.description ?? undefined,
+            target_amount: Number(target.target_amount),
+            icon: target.icon,
+          });
+          reload();
+          window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "goal" } }));
+        },
+      });
     } catch (err) {
       setConfirmError(getErrorMessage(err));
     } finally {

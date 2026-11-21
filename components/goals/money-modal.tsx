@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AlertCircle, ArrowDown, Loader2, Plus, X } from "lucide-react";
 
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { depositToGoal, withdrawFromGoal } from "@/lib/api/goals";
 import { getErrorMessage } from "@/lib/api/client";
 import { formatAmount } from "@/lib/format";
@@ -28,6 +29,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
   const [error, setError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showDiscard, setShowDiscard] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -36,14 +38,34 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
     setError(null);
     setApiError(null);
     setSaving(false);
+    setShowDiscard(false);
   }, [open, goal, mode]);
+
+  const isDirty = amount.trim() !== "" || note.trim() !== "";
+
+  function requestClose() {
+    if (saving) return;
+    if (isDirty) {
+      setShowDiscard(true);
+    } else {
+      onClose();
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !saving && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        if (showDiscard) {
+          setShowDiscard(false);
+        } else {
+          requestClose();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, saving, onClose]);
+  }, [open, saving, isDirty, showDiscard]);
 
   if (!open || !goal) return null;
 
@@ -112,35 +134,36 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
       : null);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
-    >
+    <>
       <div
-        role="dialog"
-        aria-modal="true"
-        className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
+        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-space-lg pb-space-md pt-space-lg">
-          <div className="flex items-center gap-space-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
-              {isDeposit ? <Plus className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between px-space-lg pb-space-md pt-space-lg">
+            <div className="flex items-center gap-space-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
+                {isDeposit ? <Plus className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
+              </div>
+              <h2 className="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
+                {isDeposit ? "Add money to" : "Withdraw from"} {goal.name}
+              </h2>
             </div>
-            <h2 className="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
-              {isDeposit ? "Add money to" : "Withdraw from"} {goal.name}
-            </h2>
+            <button
+              type="button"
+              aria-label="Close dialog"
+              onClick={requestClose}
+              disabled={saving}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={onClose}
-            disabled={saving}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="flex flex-col gap-space-lg px-space-lg py-space-sm">
@@ -345,7 +368,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
           <div className="mt-space-sm flex items-center justify-end gap-space-sm bg-surface-container-low px-space-lg py-space-md">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={saving}
               className="rounded-lg bg-surface-container-lowest px-space-lg py-2.5 font-label-lg text-label-lg font-semibold text-on-surface shadow-sm transition-colors hover:bg-surface-container-high disabled:opacity-50"
             >
@@ -369,5 +392,15 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
         </form>
       </div>
     </div>
-  );
+
+    <DiscardChangesDialog
+      open={showDiscard}
+      onKeepEditing={() => setShowDiscard(false)}
+      onDiscard={() => {
+        setShowDiscard(false);
+        onClose();
+      }}
+    />
+  </>
+);
 }

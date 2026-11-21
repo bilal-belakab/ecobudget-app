@@ -32,10 +32,12 @@ import { getErrorMessage } from "@/lib/api/client";
 import { getCategories } from "@/lib/api/categories";
 import { getUser } from "@/lib/auth";
 import {
+  createTransaction,
   deleteTransaction,
   getTransactionById,
   getTransactionSummary,
 } from "@/lib/api/transactions";
+import { useUndo } from "@/context/undo-context";
 import { currentMonth, formatAmount, monthLabel, shiftMonth } from "@/lib/format";
 import type {
   Category,
@@ -50,6 +52,7 @@ function TransactionsContent() {
   const searchParams = useSearchParams();
   const searchCategory = searchParams.get("category") ?? "";
   const searchMonth = searchParams.get("month");
+  const { showUndo } = useUndo();
 
   // ---- data ----
   const [month, setMonth] = useState(() => searchMonth || currentMonth());
@@ -217,13 +220,30 @@ function TransactionsContent() {
 
   async function confirmDelete() {
     if (!deleteTarget) return;
+    const target = deleteTarget;
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteTransaction(deleteTarget.id);
+      await deleteTransaction(target.id);
       window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
       setDeleteTarget(null);
       reload();
+
+      showUndo({
+        message: `Transaction “${target.name || target.description}” deleted`,
+        onUndo: async () => {
+          await createTransaction({
+            type: target.type,
+            amount: Number(target.amount),
+            name: target.name || target.description || "Untitled",
+            description: target.description ?? undefined,
+            payment_method: target.payment_method || "cash",
+            category_id: target.category.id,
+          });
+          reload();
+          window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
+        },
+      });
     } catch (err) {
       setDeleteError(getErrorMessage(err));
     } finally {

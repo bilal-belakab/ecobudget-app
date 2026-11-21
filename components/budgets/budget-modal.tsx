@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AlertCircle, ChevronDown, Loader2, PieChart, X } from "lucide-react";
 
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { createBudget, updateBudget } from "@/lib/api/budgets";
 import { getErrorMessage } from "@/lib/api/client";
 import { monthLabel } from "@/lib/format";
@@ -45,6 +46,7 @@ export function BudgetModal({
   const [errors, setErrors] = useState<Errors>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showDiscard, setShowDiscard] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -60,14 +62,44 @@ export function BudgetModal({
     setErrors({});
     setApiError(null);
     setSaving(false);
+    setShowDiscard(false);
   }, [open, budget]);
+
+  const isDirty = useMemo(() => {
+    if (budget) {
+      const initialLimit = String(Number(budget.monthly_limit));
+      return (
+        categoryId !== budget.category.id ||
+        limit !== initialLimit ||
+        alertEnabled !== budget.alert_enabled
+      );
+    }
+    return categoryId !== "" || limit.trim() !== "" || !alertEnabled;
+  }, [budget, categoryId, limit, alertEnabled]);
+
+  function requestClose() {
+    if (saving) return;
+    if (isDirty) {
+      setShowDiscard(true);
+    } else {
+      onClose();
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !saving && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        if (showDiscard) {
+          setShowDiscard(false);
+        } else {
+          requestClose();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, saving, onClose]);
+  }, [open, saving, isDirty, showDiscard]);
 
   // Categories to select from: show all expense categories
   const available = useMemo(() => {
@@ -133,34 +165,35 @@ export function BudgetModal({
   const forMonth = budget ? budget.month.slice(0, 7) : month;
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
-    >
+    <>
       <div
-        role="dialog"
-        aria-modal="true"
-        className="my-auto w-full max-w-lg rounded-xl bg-surface-container-lowest p-space-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
+        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
       >
-        <div className="flex items-center justify-between pb-space-md">
-          <div className="flex items-center gap-space-sm">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
-              <PieChart className="h-5 w-5" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="my-auto w-full max-w-lg rounded-xl bg-surface-container-lowest p-space-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        >
+          <div className="flex items-center justify-between pb-space-md">
+            <div className="flex items-center gap-space-sm">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
+                <PieChart className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-headline-md text-headline-md font-bold text-on-surface">
+                  {isEdit ? "Edit Budget" : "New Category Budget"}
+                </h3>
+                <p className="font-body-sm text-body-sm text-outline">
+                  For {monthLabel(forMonth)}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-headline-md text-headline-md font-bold text-on-surface">
-                {isEdit ? "Edit Budget" : "New Category Budget"}
-              </h3>
-              <p className="font-body-sm text-body-sm text-outline">
-                For {monthLabel(forMonth)}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={onClose}
-            disabled={saving}
+            <button
+              type="button"
+              aria-label="Close dialog"
+              onClick={requestClose}
+              disabled={saving}
             className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             <X className="h-5 w-5" />
@@ -297,7 +330,7 @@ export function BudgetModal({
           <div className="flex items-center justify-end gap-space-sm pt-space-md">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={saving}
               className="rounded-lg px-space-md py-2.5 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:bg-surface-container-high disabled:opacity-50"
             >
@@ -315,5 +348,15 @@ export function BudgetModal({
         </form>
       </div>
     </div>
-  );
+
+    <DiscardChangesDialog
+      open={showDiscard}
+      onKeepEditing={() => setShowDiscard(false)}
+      onDiscard={() => {
+        setShowDiscard(false);
+        onClose();
+      }}
+    />
+  </>
+);
 }

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { createTransaction, updateTransaction } from "@/lib/api/transactions";
 import { getErrorMessage } from "@/lib/api/client";
 import type { Category, Transaction, TransactionType } from "@/types/finance";
@@ -56,6 +57,7 @@ export function TransactionModal({
   const [errors, setErrors] = useState<Errors>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showDiscard, setShowDiscard] = useState(false);
 
   // Reset / prefill every time the modal opens
   useEffect(() => {
@@ -77,15 +79,55 @@ export function TransactionModal({
     setErrors({});
     setApiError(null);
     setSaving(false);
+    setShowDiscard(false);
   }, [open, transaction]);
+
+  const isDirty = useMemo(() => {
+    if (transaction) {
+      const initialAmount = String(Number(transaction.amount));
+      const initialName = transaction.name ?? transaction.description ?? "";
+      const initialDesc = transaction.name ? (transaction.description ?? "") : "";
+      return (
+        type !== transaction.type ||
+        amount !== initialAmount ||
+        name !== initialName ||
+        description !== initialDesc ||
+        categoryId !== transaction.category.id
+      );
+    }
+    return (
+      amount.trim() !== "" ||
+      name.trim() !== "" ||
+      description.trim() !== "" ||
+      categoryId !== "" ||
+      type !== "expense"
+    );
+  }, [transaction, type, amount, name, description, categoryId]);
+
+  function requestClose() {
+    if (saving) return;
+    if (isDirty) {
+      setShowDiscard(true);
+    } else {
+      onClose();
+    }
+  }
 
   // Close on Escape
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !saving && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        if (showDiscard) {
+          setShowDiscard(false);
+        } else {
+          requestClose();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, saving, onClose]);
+  }, [open, saving, isDirty, showDiscard]);
 
   const typeCategories = useMemo(
     () => categories.filter((c) => c.type === type),
@@ -161,37 +203,38 @@ export function TransactionModal({
   const selectedCategory = typeCategories.find((c) => c.id === categoryId);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
-    >
+    <>
       <div
-        role="dialog"
-        aria-modal="true"
-        className="my-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
+        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between px-space-lg pb-space-sm pt-space-lg">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-headline-md text-headline-md tracking-tight text-on-surface">
-              {isEdit ? "Edit Transaction" : "Add Transaction"}
-            </h2>
-            <p className="font-body-sm text-body-sm text-outline">
-              {isEdit
-                ? "Update this entry in your EcoBudget ledger"
-                : "Record a new cashflow entry into your EcoBudget ledger"}
-            </p>
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="my-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between px-space-lg pb-space-sm pt-space-lg">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-headline-md text-headline-md tracking-tight text-on-surface">
+                {isEdit ? "Edit Transaction" : "Add Transaction"}
+              </h2>
+              <p className="font-body-sm text-body-sm text-outline">
+                {isEdit
+                  ? "Update this entry in your EcoBudget ledger"
+                  : "Record a new cashflow entry into your EcoBudget ledger"}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close dialog"
+              onClick={requestClose}
+              disabled={saving}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={onClose}
-            disabled={saving}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-space-md p-space-lg">
           {/* Expense / Income toggle */}
@@ -380,7 +423,7 @@ export function TransactionModal({
           <div className="mt-space-xs flex items-center justify-end gap-space-sm pt-space-sm">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={saving}
               className="rounded-lg bg-surface-container px-space-md py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high disabled:opacity-50"
             >
@@ -404,5 +447,15 @@ export function TransactionModal({
         </form>
       </div>
     </div>
-  );
+
+    <DiscardChangesDialog
+      open={showDiscard}
+      onKeepEditing={() => setShowDiscard(false)}
+      onDiscard={() => {
+        setShowDiscard(false);
+        onClose();
+      }}
+    />
+  </>
+);
 }
