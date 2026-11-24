@@ -53,7 +53,7 @@ export function NotificationToast() {
 
   return (
     <div
-      className={`fixed bottom-6 right-6 z-[100] w-[360px] overflow-hidden rounded-xl border shadow-2xl transition-all duration-300 ${
+      className={`fixed bottom-4 left-4 right-4 z-[100] sm:left-auto sm:bottom-6 sm:right-6 sm:w-[360px] max-w-[360px] mx-auto sm:mx-0 overflow-hidden rounded-xl border shadow-2xl transition-all duration-300 ${
         toast.visible
           ? "translate-y-0 opacity-100"
           : "translate-y-4 opacity-0"

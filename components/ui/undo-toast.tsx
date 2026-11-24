@@ -33,8 +33,8 @@ export function UndoToast() {
   if (!activeUndo) return null;
 
   return (
-    <div className="fixed bottom-6 left-1/2 z-[100] -translate-x-1/2 animate-in fade-in slide-in-from-bottom-4 duration-200">
-      <div className="relative flex min-w-[340px] max-w-md items-center justify-between gap-3 overflow-hidden rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white shadow-2xl dark:border-white/15 dark:bg-zinc-900">
+    <div className="fixed bottom-4 sm:bottom-6 left-1/2 z-[100] -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-auto max-w-md animate-in fade-in slide-in-from-bottom-4 duration-200">
+      <div className="relative flex w-full sm:min-w-[340px] max-w-md items-center justify-between gap-3 overflow-hidden rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white shadow-2xl dark:border-white/15 dark:bg-zinc-900">
         <div className="flex items-center gap-2.5 min-w-0 pr-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-300">
             <Trash2 className="h-4 w-4" />

@@ -226,19 +226,19 @@ export default function GoalsPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
       {/* Header */}
-      <header className="mb-space-lg flex flex-col items-start justify-between gap-space-md md:flex-row md:items-center">
+      <header className="mb-space-lg flex flex-col justify-between gap-space-md pt-space-xs sm:flex-row sm:items-end">
         <div className="flex flex-col gap-space-xs">
-          <h1 className="font-headline-display text-headline-display tracking-tight text-on-surface">
+          <h1 className="font-headline-display text-2xl sm:text-headline-display tracking-tight text-on-surface">
             Goals
           </h1>
-          <p className="max-w-2xl font-body-md text-body-md text-on-surface-variant">
+          <p className="max-w-2xl font-body-md text-sm sm:text-body-md text-on-surface-variant">
             Track your savings goals and your progress.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="flex h-10 shrink-0 items-center gap-space-xs rounded-lg bg-primary px-space-lg font-label-lg text-label-lg font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container"
+          className="flex h-10 shrink-0 items-center gap-space-xs self-start rounded-lg bg-primary px-space-lg font-label-lg text-label-lg font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container sm:self-auto"
         >
           <Plus className="h-5 w-5" />
           <span>New goal</span>
@@ -257,12 +257,12 @@ export default function GoalsPage() {
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
+            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {formatAmount(totalSaved)} DZD
             </div>
-            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary">
-              <TrendingUp className="h-4 w-4" />
-              <span>
+            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary truncate">
+              <TrendingUp className="h-4 w-4 shrink-0" />
+              <span className="truncate">
                 held across {active.length} active {active.length === 1 ? "goal" : "goals"}
               </span>
             </div>
@@ -279,12 +279,12 @@ export default function GoalsPage() {
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
+            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {formatAmount(totalTarget)} DZD
             </div>
-            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
+            <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant truncate">
               <span className="font-semibold text-primary">{savedPct.toFixed(1)}%</span>
-              <span>saved across active goals</span>
+              <span className="truncate">saved across active goals</span>
             </div>
           </div>
         </div>
@@ -299,11 +299,11 @@ export default function GoalsPage() {
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
+            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {formatAmount(totalRemaining)} DZD
             </div>
-            <div className="mt-space-xs font-label-md text-label-md text-outline">
-              {counts.achieved} achieved • {counts.completed} ready to mark as achieved
+            <div className="mt-space-xs font-label-md text-label-md text-outline truncate">
+              {counts.achieved} achieved • {counts.completed} ready to mark
             </div>
           </div>
         </div>
@@ -312,7 +312,7 @@ export default function GoalsPage() {
       {/* Filters */}
       <section className="mb-space-lg flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm lg:flex-row lg:items-center">
         {/* Status pills */}
-        <div className="flex w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
+        <div className="flex w-full sm:w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
           {tabs.map(([value, label]) => (
             <button
               key={value}
@@ -329,9 +329,9 @@ export default function GoalsPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-space-xs">
+        <div className="flex flex-wrap items-center gap-space-xs w-full lg:w-auto">
           {/* Search */}
-          <div className="relative w-full sm:w-64">
+          <div className="relative flex-1 sm:w-64 min-w-[180px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <input
               type="text"
@@ -344,13 +344,13 @@ export default function GoalsPage() {
           </div>
 
           {/* Sort */}
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-initial">
             <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort goals"
-              className="h-10 appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
+              className="h-10 w-full appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
             >
               {(Object.keys(SORT_LABEL) as Sort[]).map((s) => (
                 <option key={s} value={s}>

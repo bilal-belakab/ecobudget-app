@@ -211,15 +211,15 @@ export function TransactionModal({
         <div
           role="dialog"
           aria-modal="true"
-          className="my-auto flex w-full max-w-[540px] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+          className="my-auto flex w-full max-w-[540px] max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
         >
           {/* Header */}
-          <div className="flex items-start justify-between px-space-lg pb-space-sm pt-space-lg">
+          <div className="flex items-start justify-between px-4 sm:px-space-lg pb-space-sm pt-4 sm:pt-space-lg">
             <div className="flex flex-col gap-0.5">
-              <h2 className="font-headline-md text-headline-md tracking-tight text-on-surface">
+              <h2 className="font-headline-md text-xl sm:text-headline-md tracking-tight text-on-surface">
                 {isEdit ? "Edit Transaction" : "Add Transaction"}
               </h2>
-              <p className="font-body-sm text-body-sm text-outline">
+              <p className="font-body-sm text-xs sm:text-body-sm text-outline">
                 {isEdit
                   ? "Update this entry in your EcoBudget ledger"
                   : "Record a new cashflow entry into your EcoBudget ledger"}
@@ -236,7 +236,7 @@ export function TransactionModal({
             </button>
           </div>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-space-md p-space-lg">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-space-md p-4 sm:p-space-lg overflow-y-auto">
           {/* Expense / Income toggle */}
           <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-container p-1">
             <button
@@ -285,7 +285,7 @@ export function TransactionModal({
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
-                className={`w-full bg-transparent text-left font-metric-tabular text-headline-display tabular-nums tracking-tight outline-none ${
+                className={`w-full bg-transparent text-left font-metric-tabular text-2xl sm:text-headline-display tabular-nums tracking-tight outline-none ${
                   amountError
                     ? "text-error caret-error placeholder:text-error/40"
                     : "text-on-surface placeholder:text-outline/40"

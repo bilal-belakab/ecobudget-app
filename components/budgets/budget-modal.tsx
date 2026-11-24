@@ -173,18 +173,18 @@ export function BudgetModal({
         <div
           role="dialog"
           aria-modal="true"
-          className="my-auto w-full max-w-lg rounded-xl bg-surface-container-lowest p-space-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+          className="my-auto w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
         >
           <div className="flex items-center justify-between pb-space-md">
             <div className="flex items-center gap-space-sm">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
                 <PieChart className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-headline-md text-headline-md font-bold text-on-surface">
+                <h3 className="font-headline-md text-xl sm:text-headline-md font-bold text-on-surface">
                   {isEdit ? "Edit Budget" : "New Category Budget"}
                 </h3>
-                <p className="font-body-sm text-body-sm text-outline">
+                <p className="font-body-sm text-xs sm:text-body-sm text-outline">
                   For {monthLabel(forMonth)}
                 </p>
               </div>
@@ -194,11 +194,11 @@ export function BudgetModal({
               aria-label="Close dialog"
               onClick={requestClose}
               disabled={saving}
-            className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+              className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
 
         <form onSubmit={handleSubmit} noValidate className="mt-space-sm flex flex-col gap-space-md">
           {/* Category */}

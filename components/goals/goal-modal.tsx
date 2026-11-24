@@ -175,14 +175,14 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
         <div
           role="dialog"
           aria-modal="true"
-          className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+          className="my-auto flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
         >
-          <div className="flex items-start justify-between p-space-lg pb-0">
+          <div className="flex items-start justify-between p-4 sm:p-space-lg pb-0">
             <div>
-              <h2 className="font-headline-md text-headline-md font-bold text-on-surface">
+              <h2 className="font-headline-md text-xl sm:text-headline-md font-bold text-on-surface">
                 {isEdit ? "Edit goal" : "New goal"}
               </h2>
-              <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+              <p className="mt-0.5 font-body-sm text-xs sm:text-body-sm text-on-surface-variant">
                 Set a savings target and track your progress over time.
               </p>
             </div>
@@ -198,9 +198,9 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
           </div>
 
         <form onSubmit={handleSubmit} noValidate>
-          <div className="flex max-h-[70vh] flex-col gap-space-lg overflow-y-auto p-space-lg">
+          <div className="flex max-h-[70vh] flex-col gap-space-lg overflow-y-auto p-4 sm:p-space-lg">
             {/* Live preview */}
-            <div className="flex items-center justify-between rounded-xl bg-surface-container-low p-space-md">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-surface-container-low p-space-md">
               <div className="flex min-w-0 items-center gap-space-md">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm">
                   <CategoryIcon name={icon} className="h-6 w-6" />
@@ -214,11 +214,11 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
                   </span>
                 </div>
               </div>
-              <div className="shrink-0 pl-space-sm text-right">
+              <div className="sm:shrink-0 sm:pl-space-sm sm:text-right">
                 <span className="block font-label-sm text-label-sm uppercase tracking-wider text-outline">
                   Amount
                 </span>
-                <div className="flex items-baseline justify-end gap-1 font-metric-tabular text-metric-tabular text-primary">
+                <div className="flex items-baseline sm:justify-end gap-1 font-metric-tabular text-xl sm:text-metric-tabular text-primary">
                   <span>{formatAmount(amount || 0)}</span>
                   <span className="font-label-sm text-label-sm font-bold text-on-surface-variant">
                     DZD

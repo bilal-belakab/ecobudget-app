@@ -67,7 +67,7 @@ export function TransactionsTable({
   return (
     <>
       <div className="w-full overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+        <table className="w-full min-w-[620px] border-collapse text-left">
           <thead>
             <tr className="select-none bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-outline">
               <th className="px-space-md py-3 font-semibold">
@@ -204,7 +204,7 @@ export function TransactionsTable({
 
       {/* Pagination */}
       <div className="flex flex-col items-center justify-between gap-space-sm bg-surface-container-lowest px-space-md py-space-md sm:flex-row">
-        <div className="flex items-center gap-space-md">
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-space-sm sm:gap-space-md text-center sm:text-left">
           <span className="font-body-sm text-body-sm text-outline">
             Showing{" "}
             <span className="font-semibold text-on-surface">{rows.length === 0 ? 0 : start + 1}</span>{" "}
@@ -231,7 +231,7 @@ export function TransactionsTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 overflow-x-auto max-w-full justify-center">
           <button
             type="button"
             onClick={() => setPage(safePage - 1)}

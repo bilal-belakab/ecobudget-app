@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
@@ -13,7 +13,9 @@ import { getToken } from "@/lib/auth";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [ready, setReady] = useState(false);
 
   // Route guard: no token -> go to /login
@@ -25,22 +27,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [router]);
 
+  // Auto-close mobile drawer on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   if (!ready) return null;
 
   return (
     <UndoProvider>
       <NotificationProvider>
         <div className="min-h-screen bg-surface font-body-md text-body-md text-on-surface antialiased">
-          <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+          <Sidebar
+            collapsed={collapsed}
+            onToggle={() => setCollapsed((c) => !c)}
+            mobileOpen={mobileOpen}
+            onMobileClose={() => setMobileOpen(false)}
+          />
 
           <div
-            className={`min-h-screen transition-[padding] duration-200 ${
-              collapsed ? "pl-20" : "pl-64"
+            className={`min-h-screen transition-[padding] duration-200 pl-0 ${
+              collapsed ? "lg:pl-20" : "lg:pl-64"
             }`}
           >
-            <Topbar collapsed={collapsed} />
+            <Topbar
+              collapsed={collapsed}
+              onMobileMenuToggle={() => setMobileOpen((o) => !o)}
+            />
 
-            <main className="w-full bg-surface px-space-lg pb-space-xl pt-20">
+            <main className="w-full bg-surface px-4 sm:px-6 lg:px-space-lg pb-space-xl pt-20 lg:pt-24">
               {children}
             </main>
           </div>

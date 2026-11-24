@@ -142,15 +142,15 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
         <div
           role="dialog"
           aria-modal="true"
-          className="my-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+          className="my-auto flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-space-lg pb-space-md pt-space-lg">
-            <div className="flex items-center gap-space-sm">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
+          <div className="flex items-center justify-between px-4 sm:px-space-lg pb-space-md pt-4 sm:pt-space-lg">
+            <div className="flex items-center gap-space-sm min-w-0 pr-2">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
                 {isDeposit ? <Plus className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
               </div>
-              <h2 className="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
+              <h2 className="font-headline-md text-xl sm:text-headline-md font-bold tracking-tight text-on-surface truncate">
                 {isDeposit ? "Add money to" : "Withdraw from"} {goal.name}
               </h2>
             </div>
@@ -166,7 +166,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
           </div>
 
         <form onSubmit={handleSubmit} noValidate>
-          <div className="flex flex-col gap-space-lg px-space-lg py-space-sm">
+          <div className="flex max-h-[70vh] flex-col gap-space-lg overflow-y-auto px-4 sm:px-space-lg py-space-sm">
             {/* Goal overview + live projection */}
             <div className="flex flex-col gap-space-sm rounded-xl bg-surface-container-low p-space-md">
               <div className="flex items-center justify-between">
@@ -365,19 +365,19 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
             )}
           </div>
 
-          <div className="mt-space-sm flex items-center justify-end gap-space-sm bg-surface-container-low px-space-lg py-space-md">
+          <div className="mt-space-sm flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-space-sm bg-surface-container-low px-4 sm:px-space-lg py-space-md">
             <button
               type="button"
               onClick={requestClose}
               disabled={saving}
-              className="rounded-lg bg-surface-container-lowest px-space-lg py-2.5 font-label-lg text-label-lg font-semibold text-on-surface shadow-sm transition-colors hover:bg-surface-container-high disabled:opacity-50"
+              className="w-full sm:w-auto rounded-lg bg-surface-container-lowest px-space-lg py-2.5 font-label-lg text-label-lg font-semibold text-on-surface shadow-sm transition-colors hover:bg-surface-container-high disabled:opacity-50 text-center"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || exceedsSaved}
-              className="flex items-center gap-2 rounded-lg bg-primary px-space-xl py-2.5 font-label-lg text-label-lg font-bold text-on-primary shadow-md transition-all hover:bg-primary-container active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-lg bg-primary px-space-xl py-2.5 font-label-lg text-label-lg font-bold text-on-primary shadow-md transition-all hover:bg-primary-container active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

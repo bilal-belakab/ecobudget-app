@@ -13,6 +13,7 @@ import {
   PieChart,
   Receipt,
   Settings,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,9 +43,16 @@ const idleItem =
 type SidebarProps = {
   collapsed: boolean;
   onToggle: () => void;
+  mobileOpen: boolean;
+  onMobileClose: () => void;
 };
 
-export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+export function Sidebar({
+  collapsed,
+  onToggle,
+  mobileOpen,
+  onMobileClose,
+}: SidebarProps) {
   const pathname = usePathname();
 
   const isActive = (href: string) =>
@@ -56,14 +64,17 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       <Link
         key={href}
         href={href}
+        onClick={onMobileClose}
         title={collapsed ? label : undefined}
         aria-current={active ? "page" : undefined}
         className={`${baseItem} ${active ? activeItem : idleItem} ${
-          collapsed ? "justify-center px-0" : ""
+          collapsed ? "lg:justify-center lg:px-0" : ""
         }`}
       >
         <Icon className="h-5 w-5 shrink-0" />
-        {!collapsed && <span className="text-label-lg">{label}</span>}
+        <span className={`text-label-lg ${collapsed ? "lg:hidden" : ""}`}>
+          {label}
+        </span>
       </Link>
     );
   }
@@ -74,76 +85,110 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   }
 
   return (
-    <aside
-      className={`fixed left-0 top-0 z-50 flex h-full flex-col justify-between bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:border-r dark:border-white/10 transition-[width] duration-200 ${
-        collapsed ? "w-20" : "w-64"
-      }`}
-    >
-      <div className="flex flex-col">
-        {/* Logo */}
-        <Link
-          href="/dashboard"
-          className={`flex h-20 items-center gap-space-sm ${
-            collapsed ? "justify-center" : "px-space-lg"
-          }`}
-        >
-          <Image
-            src="/icon.png"
-            alt="EcoBudget Logo"
-            width={36}
-            height={36}
-            priority
-            className="h-9 w-9 shrink-0 object-contain rounded-xl"
-          />
-          {!collapsed && (
-            <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
-              EcoBudget
-            </span>
-          )}
-        </Link>
+    <>
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div
+          role="button"
+          tabIndex={-1}
+          aria-label="Close navigation menu"
+          onClick={onMobileClose}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity lg:hidden"
+        />
+      )}
 
-        <nav className="flex flex-col gap-space-xs px-space-sm pt-space-xs">
-          {mainNav.map(renderLink)}
-        </nav>
-      </div>
+      <aside
+        className={`fixed left-0 top-0 z-50 flex h-full flex-col justify-between bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:border-r dark:border-white/10 transition-all duration-200 ${
+          mobileOpen
+            ? "translate-x-0 w-64"
+            : "-translate-x-full lg:translate-x-0 " +
+              (collapsed ? "lg:w-20" : "lg:w-64")
+        }`}
+      >
+        <div className="flex flex-col">
+          {/* Header with Logo and mobile close button */}
+          <div
+            className={`flex h-16 lg:h-20 items-center justify-between ${
+              collapsed ? "lg:justify-center lg:px-0 px-space-lg" : "px-space-lg"
+            }`}
+          >
+            <Link
+              href="/dashboard"
+              onClick={onMobileClose}
+              className="flex items-center gap-space-sm"
+            >
+              <Image
+                src="/icon.png"
+                alt="EcoBudget Logo"
+                width={36}
+                height={36}
+                priority
+                className="h-9 w-9 shrink-0 object-contain rounded-xl"
+              />
+              <span
+                className={`font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface ${
+                  collapsed ? "lg:hidden" : ""
+                }`}
+              >
+                EcoBudget
+              </span>
+            </Link>
 
-      <div className="flex flex-col gap-space-xs px-space-sm pb-space-lg">
-        <nav className="flex flex-col gap-space-xs">
-          {footerNav.map(renderLink)}
+            <button
+              type="button"
+              onClick={onMobileClose}
+              aria-label="Close menu"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface lg:hidden"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <nav className="flex flex-col gap-space-xs px-space-sm pt-space-xs">
+            {mainNav.map(renderLink)}
+          </nav>
+        </div>
+
+        <div className="flex flex-col gap-space-xs px-space-sm pb-space-lg">
+          <nav className="flex flex-col gap-space-xs">
+            {footerNav.map(renderLink)}
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={collapsed ? "Log out" : undefined}
+              className={`${baseItem} ${idleItem} w-full ${
+                collapsed ? "lg:justify-center lg:px-0" : ""
+              }`}
+            >
+              <LogOut className="h-5 w-5 shrink-0" />
+              <span className={`text-label-lg ${collapsed ? "lg:hidden" : ""}`}>
+                Log out
+              </span>
+            </button>
+          </nav>
 
           <button
             type="button"
-            onClick={handleLogout}
-            title={collapsed ? "Log out" : undefined}
-            className={`${baseItem} ${idleItem} w-full ${
-              collapsed ? "justify-center px-0" : ""
+            onClick={onToggle}
+            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+            className={`mt-space-xs hidden items-center rounded-lg px-space-md py-space-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface lg:flex ${
+              collapsed ? "justify-center px-0" : "justify-between"
             }`}
           >
-            <LogOut className="h-5 w-5 shrink-0" />
-            {!collapsed && <span className="text-label-lg">Log out</span>}
+            {!collapsed && (
+              <span className="text-label-sm uppercase tracking-wider text-outline">
+                Collapse menu
+              </span>
+            )}
+            {collapsed ? (
+              <ChevronsRight className="h-5 w-5" />
+            ) : (
+              <ChevronsLeft className="h-5 w-5" />
+            )}
           </button>
-        </nav>
-
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-          className={`mt-space-xs flex items-center rounded-lg px-space-md py-space-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface ${
-            collapsed ? "justify-center px-0" : "justify-between"
-          }`}
-        >
-          {!collapsed && (
-            <span className="text-label-sm uppercase tracking-wider text-outline">
-              Collapse menu
-            </span>
-          )}
-          {collapsed ? (
-            <ChevronsRight className="h-5 w-5" />
-          ) : (
-            <ChevronsLeft className="h-5 w-5" />
-          )}
-        </button>
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }

@@ -42,34 +42,34 @@ export function DiscardChangesDialog({
         aria-modal="true"
         aria-labelledby="discard-title"
         aria-describedby="discard-desc"
-        className="w-full max-w-[420px] rounded-xl bg-surface-container-lowest p-6 shadow-2xl animate-in zoom-in-95 duration-150 border border-outline-variant/20 dark:border-white/10"
+        className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-150 border border-outline-variant/20 dark:border-white/10"
       >
         <div className="flex items-start gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-400">
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 id="discard-title" className="font-headline-sm text-headline-sm font-bold text-on-surface">
+            <h3 id="discard-title" className="font-headline-sm text-lg sm:text-headline-sm font-bold text-on-surface">
               Discard unsaved changes?
             </h3>
-            <p id="discard-desc" className="mt-1.5 font-body-sm text-body-sm text-outline leading-relaxed">
+            <p id="discard-desc" className="mt-1.5 font-body-sm text-xs sm:text-body-sm text-outline leading-relaxed">
               You have unsaved changes. If you leave now, your modifications will not be saved.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3">
+        <div className="mt-6 flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-3">
           <button
             type="button"
             onClick={onKeepEditing}
-            className="rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg font-medium text-on-surface transition-colors hover:bg-surface-container-high"
+            className="w-full sm:w-auto text-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg font-medium text-on-surface transition-colors hover:bg-surface-container-high"
           >
             Keep editing
           </button>
           <button
             type="button"
             onClick={onDiscard}
-            className="rounded-lg bg-error px-4 py-2.5 font-label-lg text-label-lg font-semibold text-on-error shadow-sm transition-opacity hover:opacity-90 active:scale-95"
+            className="w-full sm:w-auto text-center justify-center rounded-lg bg-error px-4 py-2.5 font-label-lg text-label-lg font-semibold text-on-error shadow-sm transition-opacity hover:opacity-90 active:scale-95"
           >
             Discard changes
           </button>

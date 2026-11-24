@@ -57,14 +57,14 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
     <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-space-md shadow-sm transition-all hover:shadow-md">
       <div className="flex flex-col justify-between gap-space-md lg:flex-row lg:items-center">
         {/* Category */}
-        <div className="flex min-w-[240px] items-center gap-space-md">
+        <div className="flex min-w-0 sm:min-w-[240px] items-center gap-space-md">
           <div
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${s.tile}`}
           >
             <CategoryIcon name={budget.category.icon} className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-space-xs">
+            <div className="flex flex-wrap items-center gap-space-xs">
               <h3 className="truncate font-headline-sm text-headline-sm font-bold text-on-surface">
                 {budget.category.name}
               </h3>
@@ -87,14 +87,14 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
 
         {/* Progress */}
         <div className="max-w-xl flex-1">
-          <div className="mb-1 flex items-baseline justify-between gap-space-sm">
-            <span className={`whitespace-nowrap font-body-sm text-body-sm ${s.spent}`}>
+          <div className="mb-1 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-space-sm">
+            <span className={`font-body-sm text-body-sm ${s.spent}`}>
               {formatAmount(budget.spent)} DZD{" "}
               <span className="font-normal text-outline">
                 / {formatAmount(budget.monthly_limit)} DZD
               </span>
             </span>
-            <span className={`whitespace-nowrap font-label-sm text-label-sm ${s.remaining}`}>
+            <span className={`font-label-sm text-label-sm ${s.remaining}`}>
               {budget.remaining < 0
                 ? `Over by ${formatAmount(budget.remaining)} DZD`
                 : `Remaining: ${formatAmount(budget.remaining)} DZD`}

@@ -218,12 +218,12 @@ export default function BudgetsPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
       {/* Header */}
-      <div className="mb-space-lg flex flex-col justify-between gap-space-md pt-space-xs md:flex-row md:items-end">
+      <div className="mb-space-lg flex flex-col justify-between gap-space-md pt-space-xs sm:flex-row sm:items-end">
         <div className="flex flex-col">
-          <h1 className="font-headline-display text-headline-display leading-none tracking-tight text-on-surface">
+          <h1 className="font-headline-display text-2xl sm:text-headline-display leading-tight tracking-tight text-on-surface">
             Budgets
           </h1>
-          <p className="mt-2 max-w-2xl font-body-md text-body-md text-on-surface-variant">
+          <p className="mt-1 max-w-2xl font-body-md text-sm sm:text-body-md text-on-surface-variant">
             Set monthly spending limits by category to keep cashflow on track and prevent
             overspending.
           </p>
@@ -232,7 +232,7 @@ export default function BudgetsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-primary px-space-md text-on-primary shadow-md transition-all hover:bg-primary-container md:self-auto"
+            className="flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-primary px-space-md text-on-primary shadow-md transition-all hover:bg-primary-container sm:self-auto"
           >
             <Plus className="h-5 w-5" />
             <span className="font-label-lg text-label-lg font-bold">New budget</span>
@@ -247,16 +247,16 @@ export default function BudgetsPage() {
           <div className="relative z-10">
             <div className="mb-space-md flex flex-col justify-between gap-space-sm sm:flex-row sm:items-center">
               <div className="flex items-center gap-space-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container">
                   <Wallet className="h-5 w-5" />
                 </div>
-                <span className="font-headline-md text-headline-md font-bold text-on-surface">
+                <span className="font-headline-md text-lg sm:text-headline-md font-bold text-on-surface">
                   Total monthly budget{" "}
                   <span className="whitespace-nowrap">{formatAmount(totalLimit)} DZD</span>
                 </span>
               </div>
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-label-md text-label-md font-semibold ${overall.className}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-label-md text-label-md font-semibold self-start sm:self-auto ${overall.className}`}
               >
                 <TriangleAlert className="h-4 w-4" />
                 <span>{overall.label}</span>
@@ -266,16 +266,16 @@ export default function BudgetsPage() {
             <div className="my-space-md grid grid-cols-2 gap-space-md sm:grid-cols-3">
               <div>
                 <span className="block font-label-md text-label-md text-outline">Spent</span>
-                <span className="mt-0.5 block whitespace-nowrap font-headline-lg text-headline-lg font-bold text-on-surface">
+                <span className="mt-0.5 block whitespace-nowrap font-headline-lg text-xl sm:text-headline-lg font-bold text-on-surface truncate">
                   {formatAmount(totalSpent)} DZD
                 </span>
               </div>
               <div>
-                <span className="block font-label-md text-label-md text-outline">
+                <span className="block font-label-md text-label-md text-outline truncate">
                   {totalRemaining < 0 ? "Over budget by" : "Remaining"}
                 </span>
                 <span
-                  className={`mt-0.5 block whitespace-nowrap font-headline-lg text-headline-lg font-bold ${
+                  className={`mt-0.5 block whitespace-nowrap font-headline-lg text-xl sm:text-headline-lg font-bold truncate ${
                     totalRemaining < 0 ? "text-error" : "text-primary"
                   }`}
                 >
@@ -287,7 +287,7 @@ export default function BudgetsPage() {
                   Days left this month
                 </span>
                 <div className="mt-0.5 flex items-baseline gap-1">
-                  <span className="font-headline-lg text-headline-lg font-bold text-on-surface">
+                  <span className="font-headline-lg text-xl sm:text-headline-lg font-bold text-on-surface">
                     {daysLeft(month)}
                   </span>
                   <span className="font-label-sm text-label-sm font-semibold text-outline">
@@ -298,7 +298,7 @@ export default function BudgetsPage() {
             </div>
 
             <div className="mt-space-sm">
-              <div className="mb-1.5 flex items-center justify-between font-label-sm text-label-sm">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 font-label-sm text-label-sm">
                 <span className="font-semibold text-on-surface">
                   Overall progress ({Math.round(overallPct)}%)
                 </span>
@@ -327,7 +327,7 @@ export default function BudgetsPage() {
       {/* Filter ribbon */}
       <div className="mb-space-md flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm lg:flex-row lg:items-center">
         {/* Status pills */}
-        <div className="flex w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
+        <div className="flex w-full sm:w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
           {filterButtons.map(([value, label]) => (
             <button
               key={value}
@@ -344,9 +344,9 @@ export default function BudgetsPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-space-xs">
+        <div className="flex flex-wrap items-center gap-space-xs w-full lg:w-auto">
           {/* Search */}
-          <div className="relative w-full sm:w-64">
+          <div className="relative flex-1 sm:w-64 min-w-[180px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <input
               type="text"
@@ -359,7 +359,7 @@ export default function BudgetsPage() {
           </div>
 
           {/* Month stepper */}
-          <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface">
+          <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface flex-1 sm:flex-initial justify-between sm:justify-start">
             <button
               type="button"
               aria-label="Previous month"
@@ -369,7 +369,7 @@ export default function BudgetsPage() {
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="flex min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
+            <span className="flex min-w-[8rem] sm:min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
               <CalendarDays className="h-4 w-4 text-outline" />
               {monthLabel(month)}
             </span>

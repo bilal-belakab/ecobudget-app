@@ -171,17 +171,17 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-gutter-lg pb-space-xl">
       {/* Greeting + actions */}
-      <div className="flex flex-col justify-between gap-space-md pt-space-xs sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-space-md pt-space-xs sm:flex-row sm:items-end">
         <div>
-          <h1 className="mt-0.5 font-headline-lg text-headline-lg tracking-tight text-on-surface">
+          <h1 className="mt-0.5 font-headline-lg text-2xl sm:text-headline-lg tracking-tight text-on-surface">
             Welcome back{firstName ? `, ${firstName}` : ""}
           </h1>
-          <p className="font-body-md text-body-md text-outline">
+          <p className="font-body-md text-sm sm:text-body-md text-outline">
             Here is a summary of your cashflow and savings performance for {monthLabel(month)}.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-space-sm self-start sm:self-center">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-space-sm w-full sm:w-auto">
           {/* Month stepper */}
           <div className="flex h-10 items-center rounded-xl bg-surface-container-lowest text-xs font-medium text-on-surface shadow-sm">
             <button
@@ -193,7 +193,7 @@ export default function DashboardPage() {
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="flex min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
+            <span className="flex min-w-[8.5rem] sm:min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
               <CalendarDays className="h-4 w-4 text-outline" />
               {monthLabel(month)}
             </span>
@@ -210,7 +210,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="flex h-10 items-center gap-space-xs rounded-xl bg-primary px-space-md font-label-lg text-on-primary shadow-sm transition-all hover:bg-primary-container"
+            className="flex h-10 items-center justify-center gap-space-xs rounded-xl bg-primary px-space-md font-label-lg text-on-primary shadow-sm transition-all hover:bg-primary-container shrink-0"
           >
             <Plus className="h-[18px] w-[18px]" />
             <span>Add transaction</span>
@@ -262,14 +262,14 @@ export default function DashboardPage() {
               </div>
               <div className="mt-space-md">
                 <div
-                  className={`font-metric-tabular text-headline-lg font-bold tracking-tight tabular-nums ${
+                  className={`font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums truncate ${
                     summary.current_balance < 0 ? "text-error" : "text-on-surface"
                   }`}
                 >
                   {summary.current_balance < 0 ? "-" : ""}
                   {formatAmount(summary.current_balance)} DZD
                 </div>
-                <div className="mt-space-sm font-label-sm text-label-sm text-outline">
+                <div className="mt-space-sm font-label-sm text-label-sm text-outline truncate">
                   Starting balance: {formatAmount(summary.initial_balance)} DZD
                 </div>
               </div>
@@ -285,10 +285,10 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="mt-space-md">
-                <div className="font-metric-tabular text-headline-lg font-bold tracking-tight tabular-nums text-on-surface">
+                <div className="font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums text-on-surface truncate">
                   {formatAmount(income)} DZD
                 </div>
-                <div className="mt-space-sm font-label-sm text-label-sm text-outline">
+                <div className="mt-space-sm font-label-sm text-label-sm text-outline truncate">
                   received in {monthLabel(month)}
                 </div>
               </div>
@@ -304,7 +304,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="mt-space-md">
-                <div className="font-metric-tabular text-headline-lg font-bold tracking-tight tabular-nums text-on-surface">
+                <div className="font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums text-on-surface truncate">
                   {formatAmount(expenses)} DZD
                 </div>
                 <div className="mt-space-sm flex items-center gap-space-xs">
@@ -329,7 +329,7 @@ export default function DashboardPage() {
               </div>
               <div className="mt-space-md">
                 <div
-                  className={`font-metric-tabular text-headline-lg font-bold tracking-tight tabular-nums ${
+                  className={`font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums truncate ${
                     summary.savings < 0 ? "text-error" : "text-on-surface"
                   }`}
                 >
@@ -378,21 +378,23 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="relative h-[260px] w-full pt-4">
-                  {yearlyError ? (
-                    <div className="flex h-full items-center justify-center gap-2 text-error">
-                      <AlertCircle className="h-4 w-4" />
-                      <span className="font-body-sm text-body-sm">{yearlyError}</span>
-                    </div>
-                  ) : yearly ? (
-                    <CashflowChart months={yearly.months} activeMonth={Number(month.slice(5, 7))} />
-                  ) : (
-                    <div className="h-full animate-pulse rounded-lg bg-surface-container-low" />
-                  )}
+                <div className="relative h-[260px] w-full pt-4 overflow-x-auto">
+                  <div className="h-full min-w-[500px] sm:min-w-0">
+                    {yearlyError ? (
+                      <div className="flex h-full items-center justify-center gap-2 text-error">
+                        <AlertCircle className="h-4 w-4" />
+                        <span className="font-body-sm text-body-sm">{yearlyError}</span>
+                      </div>
+                    ) : yearly ? (
+                      <CashflowChart months={yearly.months} activeMonth={Number(month.slice(5, 7))} />
+                    ) : (
+                      <div className="h-full animate-pulse rounded-lg bg-surface-container-low" />
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-space-sm flex items-center justify-between border-t border-surface-container-high pt-space-md font-label-sm text-outline">
+              <div className="mt-space-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-surface-container-high pt-space-md font-label-sm text-outline">
                 <span>
                   Net cashflow this month:{" "}
                   <strong
@@ -492,7 +494,7 @@ export default function DashboardPage() {
                 </p>
               ) : (
                 <div className="w-full overflow-x-auto">
-                  <table className="w-full border-collapse text-left">
+                  <table className="w-full min-w-[520px] border-collapse text-left">
                     <thead>
                       <tr className="bg-secondary-container/40 dark:bg-surface-container-low font-label-sm uppercase tracking-wider text-on-secondary-fixed-variant dark:text-secondary border-b border-transparent dark:border-surface-container-high">
                         <th className="px-space-lg py-space-sm font-semibold">Date</th>
@@ -631,14 +633,14 @@ export default function DashboardPage() {
                             />
                           </div>
 
-                          <div className="flex items-center justify-between font-label-sm text-outline">
-                            <span>
+                          <div className="flex flex-wrap items-center justify-between gap-1 font-label-sm text-outline">
+                            <span className="truncate">
                               Current:{" "}
                               <strong className="font-metric-tabular font-semibold text-on-surface">
                                 {formatAmount(current)} DZD
                               </strong>
                             </span>
-                            <span>
+                            <span className="truncate">
                               Target:{" "}
                               <strong className="font-metric-tabular font-semibold text-on-surface">
                                 {formatAmount(target)} DZD

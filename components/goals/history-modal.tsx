@@ -58,31 +58,31 @@ export function HistoryModal({ goal, onClose }: HistoryModalProps) {
       <div
         role="dialog"
         aria-modal="true"
-        className="my-auto flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="my-auto flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
       >
-        <div className="flex items-center justify-between px-space-lg pb-space-md pt-space-lg">
-          <div className="flex items-center gap-space-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
+        <div className="flex items-center justify-between px-4 sm:px-space-lg pb-space-md pt-4 sm:pt-space-lg">
+          <div className="flex items-center gap-space-sm min-w-0 pr-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
               <HistoryIcon className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
+            <div className="min-w-0">
+              <h2 className="font-headline-md text-xl sm:text-headline-md font-bold tracking-tight text-on-surface truncate">
                 History
               </h2>
-              <p className="font-body-sm text-body-sm text-outline">{goal.name}</p>
+              <p className="font-body-sm text-xs sm:text-body-sm text-outline truncate">{goal.name}</p>
             </div>
           </div>
           <button
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-space-lg pb-space-lg">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-space-lg pb-4 sm:pb-space-lg">
           {loading && (
             <div className="flex items-center justify-center py-12 text-outline">
               <Loader2 className="h-6 w-6 animate-spin" />
@@ -108,7 +108,7 @@ export function HistoryModal({ goal, onClose }: HistoryModalProps) {
                 const deposit = h.type === "deposit";
                 const when = formatDateTime(h.created_at);
                 return (
-                  <li key={h.id} className="flex items-center justify-between gap-space-md py-3">
+                  <li key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-space-md py-3">
                     <div className="flex min-w-0 items-center gap-space-sm">
                       <div
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${

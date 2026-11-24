@@ -220,15 +220,15 @@ function ProfileSection() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-space-md mt-space-lg pt-space-md border-t border-surface-container-low">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-space-md mt-space-lg pt-space-md border-t border-surface-container-low">
             {error && (
-              <span className="mr-auto flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
+              <span className="sm:mr-auto flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
                 <AlertTriangle className="w-4 h-4" />
                 {error}
               </span>
             )}
             {saved && !error && (
-              <span className="mr-auto flex items-center gap-1.5 text-primary font-label-md text-label-md font-semibold">
+              <span className="sm:mr-auto flex items-center gap-1.5 text-primary font-label-md text-label-md font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
                 Changes saved
               </span>
@@ -250,7 +250,7 @@ function ProfileSection() {
               type="button"
               onClick={handleSave}
               disabled={!dirty || !valid || saving}
-              className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+              className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
             >
               {saving ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Check className="w-[18px] h-[18px]" />}
               Save Changes
@@ -367,7 +367,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
         aria-modal="true"
         aria-labelledby="category-modal-title"
       >
-        <div className="relative w-full max-w-[560px] bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden my-auto">
+        <div className="relative w-full max-w-[560px] max-h-[90vh] overflow-y-auto bg-surface-container-lowest rounded-2xl shadow-2xl my-auto">
           <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
             {/* Header */}
             <div className="flex items-center justify-between">
@@ -498,7 +498,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
               <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">
                 Select Icon
               </span>
-              <div className="grid grid-cols-6 gap-2 p-2.5 bg-surface-container-low/60 rounded-2xl max-h-[178px] overflow-y-auto">
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 p-2.5 bg-surface-container-low/60 rounded-2xl max-h-[178px] overflow-y-auto">
                 {ICON_NAMES.map((n) => {
                   const active = icon === n;
                   return (
@@ -803,7 +803,7 @@ function CategoriesSection() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[340px] text-left">
             <thead>
               <tr className="text-outline font-label-sm text-label-sm uppercase tracking-wider border-b border-surface-container-low">
                 <th className="pb-2.5 font-semibold">Name</th>
@@ -929,7 +929,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       aria-modal="true"
       aria-labelledby="delete-account-title"
     >
-      <div className="bg-surface-container-lowest rounded-2xl w-full max-w-md shadow-xl border border-surface-container overflow-hidden">
+      <div className="bg-surface-container-lowest rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl border border-surface-container">
         <div className="p-space-lg flex flex-col gap-space-md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
@@ -977,12 +977,12 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-space-sm px-space-lg py-space-md bg-surface-container-low/50 border-t border-surface-container-low">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-space-sm px-space-lg py-space-md bg-surface-container-low/50 border-t border-surface-container-low">
           <button
             type="button"
             onClick={onClose}
             disabled={deleting}
-            className="px-4 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors disabled:opacity-50"
+            className="w-full sm:w-auto px-4 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors disabled:opacity-50 text-center"
           >
             Cancel
           </button>
@@ -990,7 +990,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={handleDelete}
             disabled={!confirmed || deleting}
-            className="px-5 py-2 rounded-lg bg-error hover:bg-error/80 text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+            className="w-full sm:w-auto px-5 py-2 rounded-lg bg-error hover:bg-error/80 text-on-error font-label-md text-label-md font-semibold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
           >
             {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             Delete my account

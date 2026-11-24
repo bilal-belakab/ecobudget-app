@@ -259,12 +259,12 @@ function TransactionsContent() {
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
       {/* Header */}
-      <div className="mb-space-lg flex flex-col justify-between gap-space-md md:flex-row md:items-end">
+      <div className="mb-space-lg flex flex-col justify-between gap-space-md sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-headline-display text-headline-display tracking-tight text-on-surface">
+          <h1 className="font-headline-display text-2xl sm:text-headline-display tracking-tight text-on-surface">
             Transactions
           </h1>
-          <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
+          <p className="mt-1 font-body-md text-sm sm:text-body-md text-on-surface-variant">
             Detailed ledger of all your cashflow operations, category distributions, and statements.
           </p>
         </div>
@@ -272,7 +272,7 @@ function TransactionsContent() {
           <button
             type="button"
             onClick={openCreate}
-            className="flex items-center gap-space-xs rounded-lg bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container"
+            className="flex items-center justify-center gap-space-xs rounded-lg bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container self-start sm:self-auto shrink-0"
           >
             <Plus className="h-5 w-5" />
             <span>Add transaction</span>
@@ -292,7 +292,7 @@ function TransactionsContent() {
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
+            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {income > 0 ? "+" : ""}
               {formatAmount(income)} DZD
             </div>
@@ -315,7 +315,7 @@ function TransactionsContent() {
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-metric-tabular tracking-tight text-on-surface">
+            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {expenses > 0 ? "-" : ""}
               {formatAmount(expenses)} DZD
             </div>
@@ -339,7 +339,7 @@ function TransactionsContent() {
           </div>
           <div className="mt-space-md">
             <div
-              className={`font-metric-tabular text-metric-tabular tracking-tight ${
+              className={`font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight truncate ${
                 balance < 0 ? "text-error" : "text-on-surface"
               }`}
             >
@@ -370,7 +370,7 @@ function TransactionsContent() {
         <div className="flex flex-col gap-space-md bg-surface-container-lowest p-space-md">
           <div className="flex flex-col items-stretch justify-between gap-space-sm lg:flex-row lg:items-center">
             {/* Type pills */}
-            <div className="flex w-fit rounded-lg bg-surface-container-low p-1">
+            <div className="flex w-full sm:w-fit overflow-x-auto rounded-lg bg-surface-container-low p-1">
               {(
                 [
                   ["all", `All (${all.length})`],
@@ -382,7 +382,7 @@ function TransactionsContent() {
                   key={value}
                   type="button"
                   onClick={() => changeTypeFilter(value)}
-                  className={`rounded-md px-3 py-1 text-xs transition-all ${
+                  className={`rounded-md px-3 py-1 text-xs whitespace-nowrap transition-all ${
                     typeFilter === value
                       ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
                       : "font-medium text-on-surface-variant hover:text-on-surface"
@@ -393,9 +393,9 @@ function TransactionsContent() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-space-xs">
+            <div className="flex flex-wrap items-center gap-space-xs w-full sm:w-auto">
               {/* Category filter */}
-              <div className="relative">
+              <div className="relative flex-1 sm:flex-initial">
                 <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
                 <select
                   value={categoryFilter}
@@ -414,7 +414,7 @@ function TransactionsContent() {
                     }
                   }}
                   aria-label="Filter by category"
-                  className="h-10 appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
+                  className="h-10 w-full appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
                 >
                   <option value="">All Categories</option>
                   {filterCategories.map((c) => (
@@ -427,7 +427,7 @@ function TransactionsContent() {
               </div>
 
               {/* Month stepper */}
-              <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface">
+              <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface flex-1 sm:flex-initial justify-between sm:justify-start">
                 <button
                   type="button"
                   aria-label="Previous month"
@@ -449,7 +449,7 @@ function TransactionsContent() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <span className="flex min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
+                <span className="flex min-w-[8rem] sm:min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
                   <CalendarDays className="h-4 w-4 text-outline" />
                   {monthLabel(month)}
                 </span>

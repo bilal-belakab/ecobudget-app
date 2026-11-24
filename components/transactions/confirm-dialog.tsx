@@ -48,7 +48,7 @@ export function ConfirmDialog({
       <div
         role="alertdialog"
         aria-modal="true"
-        className="w-full max-w-[440px] rounded-xl bg-surface-container-lowest p-space-lg shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+        className="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-lg shadow-2xl animate-in fade-in zoom-in-95 duration-200"
       >
         <div className="flex items-start gap-space-md">
           <div
@@ -59,10 +59,10 @@ export function ConfirmDialog({
             {danger ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
           </div>
           <div>
-            <h2 className="font-headline-md text-headline-md tracking-tight text-on-surface">
+            <h2 className="font-headline-md text-xl sm:text-headline-md tracking-tight text-on-surface">
               {title}
             </h2>
-            <p className="mt-1 font-body-sm text-body-sm text-outline">{message}</p>
+            <p className="mt-1 font-body-sm text-xs sm:text-body-sm text-outline">{message}</p>
           </div>
         </div>
 
@@ -72,12 +72,12 @@ export function ConfirmDialog({
           </p>
         )}
 
-        <div className="mt-space-lg flex items-center justify-end gap-space-sm">
+        <div className="mt-space-lg flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-space-sm">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="rounded-lg bg-surface-container px-space-md py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high disabled:opacity-50"
+            className="w-full sm:w-auto text-center justify-center rounded-lg bg-surface-container px-space-md py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -85,7 +85,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`flex items-center gap-space-xs rounded-lg px-space-lg py-2.5 font-label-lg text-label-lg shadow-md transition-all disabled:cursor-wait disabled:opacity-70 ${
+            className={`w-full sm:w-auto flex items-center justify-center gap-space-xs rounded-lg px-space-lg py-2.5 font-label-lg text-label-lg shadow-md transition-all disabled:cursor-wait disabled:opacity-70 ${
               danger
                 ? "bg-error text-on-error hover:opacity-90"
                 : "bg-primary text-on-primary hover:bg-primary-container"

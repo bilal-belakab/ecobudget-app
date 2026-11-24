@@ -81,7 +81,7 @@ export function NotificationPopover() {
 
       {/* Dropdown panel */}
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-[380px] overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200 dark:border-white/10">
+        <div className="fixed left-4 right-4 top-16 z-50 overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200 dark:border-white/10 sm:absolute sm:inset-auto sm:right-0 sm:top-12 sm:w-[380px]">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-outline-variant/20 px-4 py-3 dark:border-white/10">
             <div className="flex items-center gap-2">

@@ -207,7 +207,7 @@ export function GoalCard({
 
         {/* Amounts */}
         <div className="mt-space-lg">
-          <div className="flex items-baseline justify-between gap-space-sm">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-space-sm">
             <div className={canceled ? "text-outline" : "text-on-surface"}>
               <span
                 className={`font-metric-tabular text-metric-tabular tabular-nums ${
@@ -218,7 +218,7 @@ export function GoalCard({
               </span>
               <span className="ml-1 font-label-lg text-label-lg font-semibold text-outline">DZD</span>
             </div>
-            <div className="whitespace-nowrap font-label-md text-label-md text-outline">
+            <div className="font-label-md text-label-md text-outline">
               Target:{" "}
               <span className={canceled ? "" : "font-semibold text-on-surface"}>
                 {formatAmount(target)} DZD
@@ -235,7 +235,7 @@ export function GoalCard({
             />
           </div>
 
-          <div className="mt-1.5 flex items-center justify-between">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
             <span
               className={`font-label-sm text-label-sm font-bold ${
                 canceled ? "text-outline" : "text-primary"
@@ -277,18 +277,18 @@ export function GoalCard({
             <button
               type="button"
               onClick={() => onAdd(goal)}
-              className="flex h-10 flex-1 items-center justify-center gap-space-xs rounded-lg bg-primary font-label-lg text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container"
+              className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-primary px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container"
             >
-              <Plus className="h-5 w-5" />
+              <Plus className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
               <span>Add money</span>
             </button>
             <button
               type="button"
               onClick={() => onWithdraw(goal)}
               disabled={current <= 0}
-              className="flex h-10 flex-1 items-center justify-center gap-space-xs rounded-lg bg-surface-container font-label-lg text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-surface-container px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ArrowDown className="h-5 w-5" />
+              <ArrowDown className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
               <span>Withdraw</span>
             </button>
           </div>
@@ -299,17 +299,17 @@ export function GoalCard({
             <button
               type="button"
               onClick={() => onAchieve(goal)}
-              className="flex h-10 flex-1 items-center justify-center gap-space-xs rounded-lg bg-primary font-label-lg text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container"
+              className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-primary px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container"
             >
-              <Trophy className="h-5 w-5" />
+              <Trophy className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
               <span>Mark as achieved</span>
             </button>
             <button
               type="button"
               onClick={() => onWithdraw(goal)}
-              className="flex h-10 flex-1 items-center justify-center gap-space-xs rounded-lg bg-surface-container font-label-lg text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high"
+              className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-surface-container px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high"
             >
-              <ArrowDown className="h-5 w-5" />
+              <ArrowDown className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
               <span>Withdraw</span>
             </button>
           </div>
