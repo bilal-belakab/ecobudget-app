@@ -17,11 +17,17 @@ export async function getCurrentUser(): Promise<User> {
   return data;
 }
 
-/** Currency is always DZD in this app, so only name and email are updated. */
-export async function updateCurrentUser(payload: {
-  full_name: string;
-  email: string;
-}): Promise<User> {
+export interface UpdateUserPayload {
+  full_name?: string;
+  email?: string;
+  initial_balance?: string;
+  currency?: string;
+  alert_sensitivity?: string;
+  default_alert_threshold?: number;
+}
+
+/** Updates user profile fields via PATCH /users/me */
+export async function updateCurrentUser(payload: UpdateUserPayload): Promise<User> {
   const { data } = await api.patch<User>("/users/me", payload);
   return data;
 }

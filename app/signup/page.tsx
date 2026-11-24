@@ -256,7 +256,7 @@ export default function SignupPage() {
       });
       if (res.token) {
         saveSession(res.token, res.user);
-        router.replace("/dashboard");
+        router.replace("/dashboard?onboarding=1");
       } else {
         router.replace("/login"); // account created, now log in
       }

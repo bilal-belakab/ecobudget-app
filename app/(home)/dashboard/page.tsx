@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CalendarDays,
@@ -19,6 +20,7 @@ import {
 import { CashflowChart } from "@/components/dashboard/cashflow-chart";
 import { AiSmartInsights } from "@/components/dashboard/ai-smart-insights";
 import { SpendingDonut, type DonutSlice } from "@/components/dashboard/spending-donut";
+import { InitialBalanceDialog } from "@/components/dashboard/initial-balance-dialog";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
 import { getCategories } from "@/lib/api/categories";
@@ -41,7 +43,12 @@ const OTHER_COLOR = "#6d7a77";
 
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "-" : ""}${formatAmount(n)}`;
 
-export default function DashboardPage() {
+function DashboardContent() {
+  const searchParams = useSearchParams();
+  const params = {
+    onboarding: searchParams.get("onboarding") ?? undefined,
+  };
+
   const [month, setMonth] = useState(currentMonth());
   // First month the user can browse = month the account was created
   const [minMonth, setMinMonth] = useState(currentMonth());
@@ -673,6 +680,34 @@ export default function DashboardPage() {
         onClose={() => setModalOpen(false)}
         onSaved={reload}
       />
+
+      <InitialBalanceDialog
+        initialOpen={params.onboarding === "1"}
+        onSuccess={reload}
+      />
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-[1440px] space-y-gutter-lg pb-space-xl">
+          <div className="h-10 w-64 animate-pulse rounded-xl bg-surface-container-low" />
+          <div className="grid grid-cols-1 gap-gutter md:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-36 animate-pulse rounded-xl bg-surface-container-lowest"
+              />
+            ))}
+          </div>
+          <div className="h-80 animate-pulse rounded-xl bg-surface-container-lowest" />
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
