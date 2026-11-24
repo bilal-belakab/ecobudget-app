@@ -458,12 +458,12 @@ export default function SignupPage() {
         <div className="mt-6 flex w-full flex-col items-center justify-between gap-2 px-2 text-xs text-slate-500 dark:text-zinc-500 sm:flex-row">
           <div className="flex items-center gap-1">
             <span>Need help?</span>
-            <Link
-              href="/support"
+            <a
+              href="mailto:bilal.belakab@gmail.com?subject=EcoBudget%20Support"
               className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
             >
               Contact support
-            </Link>
+            </a>
           </div>
           <div className="flex items-center gap-3 text-[11px] text-slate-400 dark:text-zinc-600">
             <Link href="/privacy" className="hover:text-slate-600 dark:hover:text-zinc-400">

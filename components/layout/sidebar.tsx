@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { HelpSupportDialog } from "@/components/layout/help-support-dialog";
 import { clearSession } from "@/lib/auth";
 
 type NavItem = { label: string; href: string; icon: LucideIcon };
@@ -27,10 +29,6 @@ const mainNav: NavItem[] = [
   { label: "Budgets", href: "/budgets", icon: PieChart },
   { label: "Goals", href: "/goals", icon: Flag },
   { label: "Settings", href: "/settings", icon: Settings },
-];
-
-const footerNav: NavItem[] = [
-  { label: "Help & Support", href: "/help", icon: HelpCircle },
 ];
 
 const baseItem =
@@ -54,6 +52,7 @@ export function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const pathname = usePathname();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -151,7 +150,22 @@ export function Sidebar({
 
         <div className="flex flex-col gap-space-xs px-space-sm pb-space-lg">
           <nav className="flex flex-col gap-space-xs">
-            {footerNav.map(renderLink)}
+            <button
+              type="button"
+              onClick={() => {
+                onMobileClose();
+                setHelpOpen(true);
+              }}
+              title={collapsed ? "Help & Support" : undefined}
+              className={`${baseItem} ${idleItem} w-full ${
+                collapsed ? "lg:justify-center lg:px-0" : ""
+              }`}
+            >
+              <HelpCircle className="h-5 w-5 shrink-0" />
+              <span className={`text-label-lg ${collapsed ? "lg:hidden" : ""}`}>
+                Help & Support
+              </span>
+            </button>
 
             <button
               type="button"
@@ -189,6 +203,11 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+
+      <HelpSupportDialog
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
     </>
   );
 }
