@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronsLeft,
   ChevronsRight,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { HelpSupportDialog } from "@/components/layout/help-support-dialog";
+import { SPRING_SNAPPY } from "@/components/motion/primitives";
 import { clearSession } from "@/lib/auth";
 
 type NavItem = { label: string; href: string; icon: LucideIcon };
@@ -32,9 +34,9 @@ const mainNav: NavItem[] = [
 ];
 
 const baseItem =
-  "flex items-center gap-space-sm rounded-lg px-space-md py-space-sm transition-colors";
+  "relative flex items-center gap-space-sm rounded-lg px-space-md py-space-sm transition-colors";
 const activeItem =
-  "bg-secondary-container font-semibold text-on-secondary-container";
+  "font-semibold text-on-secondary-container";
 const idleItem =
   "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface";
 
@@ -70,8 +72,15 @@ export function Sidebar({
           collapsed ? "lg:justify-center lg:px-0" : ""
         }`}
       >
-        <Icon className="h-5 w-5 shrink-0" />
-        <span className={`text-label-lg ${collapsed ? "lg:hidden" : ""}`}>
+        {active && (
+          <motion.span
+            layoutId="sidebar-active-pill"
+            transition={SPRING_SNAPPY}
+            className="absolute inset-0 rounded-lg bg-secondary-container"
+          />
+        )}
+        <Icon className="relative z-10 h-5 w-5 shrink-0" />
+        <span className={`relative z-10 text-label-lg ${collapsed ? "lg:hidden" : ""}`}>
           {label}
         </span>
       </Link>
@@ -86,15 +95,21 @@ export function Sidebar({
   return (
     <>
       {/* Mobile backdrop */}
-      {mobileOpen && (
-        <div
-          role="button"
-          tabIndex={-1}
-          aria-label="Close navigation menu"
-          onClick={onMobileClose}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity lg:hidden"
-        />
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            role="button"
+            tabIndex={-1}
+            aria-label="Close navigation menu"
+            onClick={onMobileClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+          />
+        )}
+      </AnimatePresence>
 
       <aside
         className={`fixed left-0 top-0 z-50 flex h-full flex-col justify-between bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:border-r dark:border-white/10 transition-all duration-200 ${

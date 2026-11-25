@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { formatAmount, formatDateTime } from "@/lib/format";
 import type { Transaction } from "@/types/finance";
@@ -99,7 +101,7 @@ export function TransactionsTable({
           </thead>
 
           <tbody className="divide-y divide-surface-container-high font-body-sm text-body-sm">
-            {visible.map((t) => {
+            {visible.map((t, idx) => {
               const when = formatDateTime(t.created_at);
               const isExpense = t.type === "expense";
               const color = t.category.color;
@@ -108,7 +110,13 @@ export function TransactionsTable({
               const subtitle = t.name ? t.description : null;
 
               return (
-                <tr key={t.id} className="transition-colors hover:bg-surface-container-low/70">
+                <motion.tr
+                  key={t.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.25), ease: EASE_OUT }}
+                  className="transition-colors hover:bg-surface-container-low/70"
+                >
                   <td className="whitespace-nowrap px-space-md py-3.5 font-medium text-on-surface-variant">
                     {when.highlight ? (
                       <>
@@ -195,7 +203,7 @@ export function TransactionsTable({
                     </div>
                   </td>
                   )}
-                </tr>
+                </motion.tr>
               );
             })}
           </tbody>

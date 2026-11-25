@@ -4,6 +4,7 @@ import { FormEvent, ReactNode, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   Eye,
@@ -14,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 
+import { EASE_OUT } from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -268,7 +270,12 @@ export default function SignupPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 dark:bg-black p-4 text-slate-800 dark:text-zinc-100 antialiased selection:bg-primary/20 selection:text-primary sm:p-6 lg:p-8">
-      <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: EASE_OUT }}
+        className="my-auto flex w-full max-w-[440px] flex-col items-center"
+      >
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
           <Image
@@ -420,15 +427,21 @@ export default function SignupPage() {
               {errors.terms && <FieldError>{errors.terms}</FieldError>}
             </div>
 
-            {apiError && (
-              <div
-                role="alert"
-                className="flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-600"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{apiError}</span>
-              </div>
-            )}
+            <AnimatePresence>
+              {apiError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}
+                  role="alert"
+                  className="flex items-center gap-2 overflow-hidden rounded-xl border border-red-100 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-600"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{apiError}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Submit */}
             <div className="pt-2">
@@ -479,7 +492,7 @@ export default function SignupPage() {
             </Link>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

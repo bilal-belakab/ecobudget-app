@@ -4,8 +4,10 @@ import { FormEvent, ReactNode, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 
+import { EASE_OUT } from "@/components/motion/primitives";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,7 +66,12 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden bg-slate-50 p-4 text-slate-800 antialiased selection:bg-primary/20 selection:text-primary dark:bg-black dark:text-zinc-100 sm:p-6 lg:p-8">
-      <div className="my-auto flex w-full max-w-[440px] flex-col items-center">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: EASE_OUT }}
+        className="my-auto flex w-full max-w-[440px] flex-col items-center"
+      >
         {/* Brand header */}
         <Link href="/" className="mb-8 flex items-center gap-3">
           <Image
@@ -91,18 +98,28 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {authError && (
-            <Alert
-              variant="destructive"
-              className="mb-6 rounded-xl border-red-100 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-400"
-            >
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle className="text-xs font-semibold">{errorMsg}</AlertTitle>
-              <AlertDescription className="text-[11px] text-red-500 dark:text-red-400">
-                Make sure caps lock is off or reset your credentials.
-              </AlertDescription>
-            </Alert>
-          )}
+          <AnimatePresence>
+            {authError && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                className="overflow-hidden"
+              >
+                <Alert
+                  variant="destructive"
+                  className="mb-6 rounded-xl border-red-100 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-400"
+                >
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle className="text-xs font-semibold">{errorMsg}</AlertTitle>
+                  <AlertDescription className="text-[11px] text-red-500 dark:text-red-400">
+                    Make sure caps lock is off or reset your credentials.
+                  </AlertDescription>
+                </Alert>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             {/* Email */}
@@ -222,7 +239,7 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

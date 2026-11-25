@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Check,
   CheckCircle2,
@@ -23,6 +24,7 @@ import {
   type CategoryPayload,
 } from "@/lib/api/categories";
 import { getErrorMessage } from "@/lib/api/client";
+import { AnimatedModal, SPRING_SNAPPY, StaggerContainer, StaggerItem } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { useUndo } from "@/context/undo-context";
@@ -221,18 +223,32 @@ function ProfileSection() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-space-md mt-space-lg pt-space-md border-t border-surface-container-low">
-            {error && (
-              <span className="sm:mr-auto flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
-                <AlertTriangle className="w-4 h-4" />
-                {error}
-              </span>
-            )}
-            {saved && !error && (
-              <span className="sm:mr-auto flex items-center gap-1.5 text-primary font-label-md text-label-md font-semibold">
-                <CheckCircle2 className="w-4 h-4" />
-                Changes saved
-              </span>
-            )}
+            <AnimatePresence mode="wait">
+              {error && (
+                <motion.span
+                  key="profile-error"
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="sm:mr-auto flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold"
+                >
+                  <AlertTriangle className="w-4 h-4" />
+                  {error}
+                </motion.span>
+              )}
+              {saved && !error && (
+                <motion.span
+                  key="profile-saved"
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="sm:mr-auto flex items-center gap-1.5 text-primary font-label-md text-label-md font-semibold"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Changes saved
+                </motion.span>
+              )}
+            </AnimatePresence>
             {dirty && (
               <button
                 type="button"
@@ -267,13 +283,14 @@ function ProfileSection() {
 /* -------------------------------------------------------------------------- */
 
 interface CategoryModalProps {
+  open: boolean;
   category: Category | null; // null = create
   existing: Category[];
   onClose: () => void;
   onSaved: () => void;
 }
 
-function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalProps) {
+function CategoryModal({ open, category, existing, onClose, onSaved }: CategoryModalProps) {
   const isEdit = category !== null;
   const [name, setName] = useState(category?.name ?? "");
   const [type, setType] = useState<CategoryType>(category?.type ?? "expense");
@@ -283,6 +300,18 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [showDiscard, setShowDiscard] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setName(category?.name ?? "");
+    setType(category?.type ?? "expense");
+    setIcon(category?.icon ?? "ShoppingBag");
+    setColor((category?.color ?? "#00685F").toUpperCase());
+    setTouched(false);
+    setSaving(false);
+    setServerError(null);
+    setShowDiscard(false);
+  }, [open, category]);
 
   const trimmed = name.trim();
   const duplicate = existing.some(
@@ -325,6 +354,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
   }
 
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !saving) {
         if (showDiscard) {
@@ -336,7 +366,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [saving, isDirty, showDiscard]);
+  }, [open, saving, isDirty, showDiscard]);
 
   const handleSave = async () => {
     setTouched(true);
@@ -360,15 +390,15 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto"
-        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="category-modal-title"
+      <AnimatedModal
+        open={open}
+        zIndexClass="z-50"
+        backdropClassName="bg-black/70 p-3 sm:p-6 backdrop-blur-sm"
+        onBackdropClick={() => !saving && requestClose()}
+        ariaLabelledBy="category-modal-title"
+        panelClassName="relative w-full max-w-[560px] max-h-[90vh] overflow-y-auto bg-surface-container-lowest rounded-2xl shadow-2xl my-auto"
       >
-        <div className="relative w-full max-w-[560px] max-h-[90vh] overflow-y-auto bg-surface-container-lowest rounded-2xl shadow-2xl my-auto">
-          <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
+        <div className="p-5 sm:p-7 flex flex-col gap-5 sm:gap-6">
             {/* Header */}
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
@@ -580,8 +610,7 @@ function CategoryModal({ category, existing, onClose, onSaved }: CategoryModalPr
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </AnimatedModal>
 
     <DiscardChangesDialog
       open={showDiscard}
@@ -604,7 +633,7 @@ function DeleteDialog({
   onClose,
   onDeleted,
 }: {
-  category: Category;
+  category: Category | null;
   onClose: () => void;
   onDeleted: () => void;
 }) {
@@ -612,7 +641,15 @@ function DeleteDialog({
   const [error, setError] = useState<string | null>(null);
   const { showUndo } = useUndo();
 
+  useEffect(() => {
+    if (category) {
+      setDeleting(false);
+      setError(null);
+    }
+  }, [category]);
+
   const handleDelete = async () => {
+    if (!category) return;
     setDeleting(true);
     setError(null);
     const target = category;
@@ -639,13 +676,14 @@ function DeleteDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    <AnimatedModal
+      open={!!category}
+      zIndexClass="z-50"
       role="alertdialog"
-      aria-modal="true"
+      backdropClassName="bg-black/70 p-4 backdrop-blur-sm"
+      onBackdropClick={() => !deleting && onClose()}
+      panelClassName="bg-surface-container-lowest rounded-2xl w-full max-w-sm shadow-xl border border-surface-container overflow-hidden"
     >
-      <div className="bg-surface-container-lowest rounded-2xl w-full max-w-sm shadow-xl border border-surface-container overflow-hidden">
         <div className="p-space-lg flex flex-col gap-space-md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
@@ -654,7 +692,7 @@ function DeleteDialog({
             <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface">Delete category</h3>
           </div>
           <p className="font-body-md text-body-md text-on-surface-variant">
-            Delete <span className="font-bold text-on-surface">{category.name}</span>? This can’t be undone.
+            Delete <span className="font-bold text-on-surface">{category?.name}</span>? This can’t be undone.
           </p>
           {error && (
             <div className="flex items-center gap-1.5 text-error font-label-md text-label-md font-semibold">
@@ -681,8 +719,7 @@ function DeleteDialog({
             Delete
           </button>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }
 
@@ -752,22 +789,32 @@ function CategoriesSection() {
 
       {/* Filter */}
       <div className="grid grid-cols-3 p-1 bg-surface-container-low rounded-xl w-full sm:w-fit mb-space-md" role="tablist">
-        {(["all", "expense", "income"] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="tab"
-            aria-selected={filter === f}
-            onClick={() => setFilter(f)}
-            className={`px-4 py-1.5 rounded-lg font-label-md text-label-md transition-all capitalize ${
-              filter === f
-                ? "bg-surface-container-lowest text-primary font-bold shadow-sm"
-                : "text-outline font-medium hover:text-on-surface"
-            }`}
-          >
-            {f}
-          </button>
-        ))}
+        {(["all", "expense", "income"] as const).map((f) => {
+          const active = filter === f;
+          return (
+            <button
+              key={f}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFilter(f)}
+              className={`relative px-4 py-1.5 rounded-lg font-label-md text-label-md transition-colors capitalize ${
+                active
+                  ? "text-primary font-bold"
+                  : "text-outline font-medium hover:text-on-surface"
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="settings-cat-filter-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-lg bg-surface-container-lowest shadow-sm"
+                />
+              )}
+              <span className="relative z-10">{f}</span>
+            </button>
+          );
+        })}
       </div>
 
       {loading ? (
@@ -861,28 +908,25 @@ function CategoriesSection() {
         </div>
       )}
 
-      {modal.open && (
-        <CategoryModal
-          category={modal.category}
-          existing={categories}
-          onClose={closeModal}
-          onSaved={() => {
-            closeModal();
-            load();
-          }}
-        />
-      )}
+      <CategoryModal
+        open={modal.open}
+        category={modal.category}
+        existing={categories}
+        onClose={closeModal}
+        onSaved={() => {
+          closeModal();
+          load();
+        }}
+      />
 
-      {toDelete && (
-        <DeleteDialog
-          category={toDelete}
-          onClose={() => setToDelete(null)}
-          onDeleted={() => {
-            setToDelete(null);
-            load();
-          }}
-        />
-      )}
+      <DeleteDialog
+        category={toDelete}
+        onClose={() => setToDelete(null)}
+        onDeleted={() => {
+          setToDelete(null);
+          load();
+        }}
+      />
     </section>
   );
 }
@@ -893,7 +937,7 @@ function CategoriesSection() {
 
 const CONFIRM_WORD = "DELETE";
 
-function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -901,10 +945,19 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const confirmed = confirmText.trim() === CONFIRM_WORD;
 
   useEffect(() => {
+    if (open) {
+      setConfirmText("");
+      setDeleting(false);
+      setError(null);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !deleting && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [deleting, onClose]);
+  }, [open, deleting, onClose]);
 
   const handleDelete = async () => {
     if (!confirmed || deleting) return;
@@ -922,14 +975,15 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && !deleting && onClose()}
+    <AnimatedModal
+      open={open}
+      zIndexClass="z-50"
       role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="delete-account-title"
+      backdropClassName="bg-black/70 p-4 backdrop-blur-sm"
+      onBackdropClick={() => !deleting && onClose()}
+      ariaLabelledBy="delete-account-title"
+      panelClassName="bg-surface-container-lowest rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl border border-surface-container"
     >
-      <div className="bg-surface-container-lowest rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl border border-surface-container">
         <div className="p-space-lg flex flex-col gap-space-md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
@@ -996,8 +1050,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             Delete my account
           </button>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }
 
@@ -1034,7 +1087,7 @@ function DangerZoneSection() {
         </button>
       </div>
 
-      {open && <DeleteAccountDialog onClose={() => setOpen(false)} />}
+      <DeleteAccountDialog open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }
@@ -1045,17 +1098,23 @@ function DangerZoneSection() {
 
 export default function SettingsPage() {
   return (
-    <div className="w-full max-w-3xl mx-auto pt-4 flex flex-col gap-space-lg">
-      <div className="pb-space-sm border-b border-surface-container">
+    <StaggerContainer className="w-full max-w-3xl mx-auto pt-4 flex flex-col gap-space-lg">
+      <StaggerItem className="pb-space-sm border-b border-surface-container">
         <h1 className="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Settings</h1>
         <p className="font-body-md text-body-md text-on-surface-variant mt-1">
           Manage your account and preferences.
         </p>
-      </div>
+      </StaggerItem>
 
-      <ProfileSection />
-      <CategoriesSection />
-      <DangerZoneSection />
-    </div>
+      <StaggerItem>
+        <ProfileSection />
+      </StaggerItem>
+      <StaggerItem>
+        <CategoriesSection />
+      </StaggerItem>
+      <StaggerItem>
+        <DangerZoneSection />
+      </StaggerItem>
+    </StaggerContainer>
   );
 }

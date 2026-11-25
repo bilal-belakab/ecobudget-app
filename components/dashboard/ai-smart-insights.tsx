@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { EASE_OUT } from "@/components/motion/primitives";
 import { getBudgets } from "@/lib/api/budgets";
 import { getErrorMessage } from "@/lib/api/client";
 import { getAiInsights } from "@/lib/api/insights";
@@ -231,9 +233,17 @@ export function AiSmartInsights({
       </div>
 
       {/* Content Area */}
+      <AnimatePresence mode="wait">
       {!isCurrentMonth ? (
         /* Archive/Past Month state */
-        <div className="flex flex-col items-center justify-center rounded-xl border border-surface-container-high bg-surface-container-low px-space-lg py-space-xl text-center">
+        <motion.div
+          key="archive"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: EASE_OUT }}
+          className="flex flex-col items-center justify-center rounded-xl border border-surface-container-high bg-surface-container-low px-space-lg py-space-xl text-center"
+        >
           <div className="mb-space-sm flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-outline shadow-xs">
             <CalendarDays className="h-6 w-6" />
           </div>
@@ -253,10 +263,17 @@ export function AiSmartInsights({
               <span>Switch to {monthLabel(activeMonth)}</span>
             </button>
           )}
-        </div>
+        </motion.div>
       ) : loading ? (
         /* Loading skeleton */
-        <div className="grid grid-cols-1 gap-gutter md:grid-cols-3">
+        <motion.div
+          key="loading"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="grid grid-cols-1 gap-gutter md:grid-cols-3"
+        >
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
@@ -274,10 +291,17 @@ export function AiSmartInsights({
               </div>
             </div>
           ))}
-        </div>
+        </motion.div>
       ) : error ? (
         /* Error state */
-        <div className="flex flex-col items-center justify-center rounded-xl border border-error/20 bg-error-container/20 px-space-lg py-space-xl text-center">
+        <motion.div
+          key="error"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: EASE_OUT }}
+          className="flex flex-col items-center justify-center rounded-xl border border-error/20 bg-error-container/20 px-space-lg py-space-xl text-center"
+        >
           <div className="mb-space-sm flex h-12 w-12 items-center justify-center rounded-full bg-error-container text-error shadow-xs">
             <AlertCircle className="h-6 w-6" />
           </div>
@@ -304,10 +328,17 @@ export function AiSmartInsights({
               Dismiss
             </button>
           </div>
-        </div>
+        </motion.div>
       ) : !insights || insights.length === 0 ? (
         /* Empty state (design matched) */
-        <div className="flex flex-col items-center justify-center rounded-xl border border-surface-container-high bg-surface-container-low px-space-lg py-space-xl text-center">
+        <motion.div
+          key="empty"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: EASE_OUT }}
+          className="flex flex-col items-center justify-center rounded-xl border border-surface-container-high bg-surface-container-low px-space-lg py-space-xl text-center"
+        >
           <div className="mb-space-sm flex h-12 w-12 items-center justify-center rounded-full bg-secondary-container text-primary shadow-xs">
             <Sparkles className="h-6 w-6" />
           </div>
@@ -318,52 +349,66 @@ export function AiSmartInsights({
             Run an automated AI analysis across your cashflow and categories to uncover
             spending trends, optimization tips, and budget alerts.
           </p>
-        </div>
+        </motion.div>
       ) : (
         /* Populated state (1 to 3+ insight items) */
-        <div className="grid grid-cols-1 gap-gutter md:grid-cols-2 lg:grid-cols-3">
-          {insights.map((insight, idx) => {
-            const cardClass = getCardStyle(insight.type);
-            const { href, colorClass } = getLinkDetails(insight.type);
+        <motion.div
+          key="populated"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="grid grid-cols-1 gap-gutter md:grid-cols-2 lg:grid-cols-3"
+        >
+          <AnimatePresence mode="popLayout">
+            {insights.map((insight, idx) => {
+              const cardClass = getCardStyle(insight.type);
+              const { href, colorClass } = getLinkDetails(insight.type);
 
-            return (
-              <div
-                key={idx}
-                className={`flex flex-col justify-between gap-space-sm rounded-xl p-space-md transition-all hover:shadow-xs ${cardClass}`}
-              >
-                <div className="flex flex-col gap-space-xs">
-                  <div className="flex items-center justify-between">
-                    {renderBadge(insight.type)}
+              return (
+                <motion.div
+                  layout
+                  key={`${insight.type}-${insight.title}`}
+                  initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.16 } }}
+                  transition={{ duration: 0.25, delay: idx * 0.05, ease: EASE_OUT }}
+                  className={`flex flex-col justify-between gap-space-sm rounded-xl p-space-md transition-shadow hover:shadow-xs ${cardClass}`}
+                >
+                  <div className="flex flex-col gap-space-xs">
+                    <div className="flex items-center justify-between">
+                      {renderBadge(insight.type)}
+                    </div>
+                    <h3 className="mt-space-xs font-headline-sm text-[15px] font-semibold text-on-surface">
+                      {insight.title}
+                    </h3>
+                    <p className="font-body-sm text-on-surface-variant">
+                      <FormattedMessage text={insight.message} />
+                    </p>
                   </div>
-                  <h3 className="mt-space-xs font-headline-sm text-[15px] font-semibold text-on-surface">
-                    {insight.title}
-                  </h3>
-                  <p className="font-body-sm text-on-surface-variant">
-                    <FormattedMessage text={insight.message} />
-                  </p>
-                </div>
 
-                <div className="flex items-center justify-end gap-space-sm pt-space-xs">
-                  <button
-                    type="button"
-                    onClick={() => handleDismiss(idx)}
-                    className="px-3 py-1.5 font-label-md text-label-md font-medium text-outline transition-colors hover:text-on-surface"
-                  >
-                    Dismiss
-                  </button>
-                  <Link
-                    href={href}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 font-label-md text-label-md font-semibold hover:underline ${colorClass}`}
-                  >
-                    <span>See details</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  <div className="flex items-center justify-end gap-space-sm pt-space-xs">
+                    <button
+                      type="button"
+                      onClick={() => handleDismiss(idx)}
+                      className="px-3 py-1.5 font-label-md text-label-md font-medium text-outline transition-colors hover:text-on-surface"
+                    >
+                      Dismiss
+                    </button>
+                    <Link
+                      href={href}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 font-label-md text-label-md font-semibold hover:underline ${colorClass}`}
+                    >
+                      <span>See details</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

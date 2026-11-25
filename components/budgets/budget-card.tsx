@@ -2,7 +2,9 @@
 
 import { BellOff, ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { motion } from "motion/react";
 
+import { AnimatedProgressBar, EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { currentMonth, formatAmount } from "@/lib/format";
 import type { Budget } from "@/types/finance";
@@ -54,7 +56,14 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
   const s = STYLES[isFull ? "exceeded" : status];
 
   return (
-    <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-space-md shadow-sm transition-all hover:shadow-md">
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.22, ease: EASE_OUT }}
+      className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-space-md shadow-sm transition-shadow hover:shadow-md"
+    >
       <div className="flex flex-col justify-between gap-space-md lg:flex-row lg:items-center">
         {/* Category */}
         <div className="flex min-w-0 sm:min-w-[240px] items-center gap-space-md">
@@ -100,12 +109,11 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
                 : `Remaining: ${formatAmount(budget.remaining)} DZD`}
             </span>
           </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-surface-container">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${s.bar}`}
-              style={{ width: `${width}%` }}
-            />
-          </div>
+          <AnimatedProgressBar
+            percentage={width}
+            className="h-3 w-full overflow-hidden rounded-full bg-surface-container"
+            barClassName={`h-full rounded-full ${s.bar}`}
+          />
         </div>
 
         {/* Actions */}
@@ -141,6 +149,6 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
           </button>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

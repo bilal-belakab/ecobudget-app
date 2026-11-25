@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -18,6 +19,7 @@ import { GoalCard } from "@/components/goals/goal-card";
 import { GoalModal } from "@/components/goals/goal-modal";
 import { HistoryModal } from "@/components/goals/history-modal";
 import { MoneyModal, type MoneyMode } from "@/components/goals/money-modal";
+import { AnimatedNumber, SPRING_SNAPPY, StaggerContainer, StaggerItem } from "@/components/motion/primitives";
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
 import { getErrorMessage } from "@/lib/api/client";
 import {
@@ -246,8 +248,8 @@ export default function GoalsPage() {
       </header>
 
       {/* Overview cards */}
-      <section className="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+      <StaggerContainer className="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-3">
+        <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
               Total saved
@@ -258,7 +260,7 @@ export default function GoalsPage() {
           </div>
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              {formatAmount(totalSaved)} DZD
+              <AnimatedNumber value={totalSaved} format={formatAmount} /> DZD
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary truncate">
               <TrendingUp className="h-4 w-4 shrink-0" />
@@ -267,9 +269,9 @@ export default function GoalsPage() {
               </span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+        <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
               Total target
@@ -280,16 +282,18 @@ export default function GoalsPage() {
           </div>
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              {formatAmount(totalTarget)} DZD
+              <AnimatedNumber value={totalTarget} format={formatAmount} /> DZD
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant truncate">
-              <span className="font-semibold text-primary">{savedPct.toFixed(1)}%</span>
+              <span className="font-semibold text-primary">
+                <AnimatedNumber value={savedPct} format={(v) => v.toFixed(1)} />%
+              </span>
               <span className="truncate">saved across active goals</span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+        <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
               Remaining to save
@@ -300,33 +304,43 @@ export default function GoalsPage() {
           </div>
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              {formatAmount(totalRemaining)} DZD
+              <AnimatedNumber value={totalRemaining} format={formatAmount} /> DZD
             </div>
             <div className="mt-space-xs font-label-md text-label-md text-outline truncate">
               {counts.achieved} achieved • {counts.completed} ready to mark
             </div>
           </div>
-        </div>
-      </section>
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* Filters */}
       <section className="mb-space-lg flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm lg:flex-row lg:items-center">
         {/* Status pills */}
         <div className="flex w-full sm:w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
-          {tabs.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setFilter(value)}
-              className={`whitespace-nowrap rounded-md px-3 py-1 text-xs transition-all ${
-                filter === value
-                  ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
-                  : "font-medium text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          {tabs.map(([value, label]) => {
+            const active = filter === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                className={`relative whitespace-nowrap rounded-md px-3 py-1 text-xs transition-colors ${
+                  active
+                    ? "font-semibold text-primary"
+                    : "font-medium text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="goals-filter-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-md bg-surface-container-lowest shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-space-xs w-full lg:w-auto">
@@ -449,41 +463,46 @@ export default function GoalsPage() {
             loading ? "opacity-60" : ""
           }`}
         >
-          {visible.map((g) => (
-            <GoalCard
-              key={g.id}
-              goal={g}
-              busy={busyId === g.id}
-              onAdd={(goal) => setMoney({ mode: "deposit", goal })}
-              onWithdraw={(goal) => setMoney({ mode: "withdraw", goal })}
-              onEdit={openEdit}
-              onHistory={setHistoryGoal}
-              onCancel={(goal) => {
-                setConfirmError(null);
-                setCancelTarget(goal);
-              }}
-              onAchieve={(goal) => {
-                setConfirmError(null);
-                setAchieveTarget(goal);
-              }}
-              onReactivate={handleReactivate}
-              onDelete={(goal) => {
-                setConfirmError(null);
-                setDeleteTarget(goal);
-              }}
-            />
-          ))}
+          <AnimatePresence mode="popLayout">
+            {visible.map((g) => (
+              <GoalCard
+                key={g.id}
+                goal={g}
+                busy={busyId === g.id}
+                onAdd={(goal) => setMoney({ mode: "deposit", goal })}
+                onWithdraw={(goal) => setMoney({ mode: "withdraw", goal })}
+                onEdit={openEdit}
+                onHistory={setHistoryGoal}
+                onCancel={(goal) => {
+                  setConfirmError(null);
+                  setCancelTarget(goal);
+                }}
+                onAchieve={(goal) => {
+                  setConfirmError(null);
+                  setAchieveTarget(goal);
+                }}
+                onReactivate={handleReactivate}
+                onDelete={(goal) => {
+                  setConfirmError(null);
+                  setDeleteTarget(goal);
+                }}
+              />
+            ))}
+          </AnimatePresence>
 
-          <button
+          <motion.button
+            layout
             type="button"
             onClick={openCreate}
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
             className="flex min-h-[200px] flex-col items-center justify-center gap-space-sm rounded-xl border-2 border-dashed border-outline-variant bg-transparent p-space-lg text-on-surface-variant transition-colors hover:border-primary hover:bg-surface-container-lowest hover:text-primary"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container">
               <Plus className="h-6 w-6" />
             </div>
             <span className="font-label-lg text-label-lg font-semibold">Start a new target</span>
-          </button>
+          </motion.button>
         </section>
       )}
 

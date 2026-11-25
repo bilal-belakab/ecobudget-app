@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { PageEnter } from "@/components/motion/primitives";
 import { NotificationToast } from "@/components/notifications/notification-toast";
 import { UndoToast } from "@/components/ui/undo-toast";
 import { NotificationProvider } from "@/context/notification-context";
@@ -56,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
 
             <main className="w-full bg-surface px-4 sm:px-6 lg:px-space-lg pb-space-xl pt-20 lg:pt-24">
-              {children}
+              <PageEnter key={pathname}>{children}</PageEnter>
             </main>
           </div>
 

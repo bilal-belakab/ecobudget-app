@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { motion } from "motion/react";
 import {
   AlertCircle,
   ArrowDown,
@@ -21,6 +22,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { AnimatedNumber, SPRING_SNAPPY, StaggerContainer, StaggerItem } from "@/components/motion/primitives";
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
 import {
@@ -281,8 +283,8 @@ function TransactionsContent() {
       </div>
 
       {/* Metric cards */}
-      <section className="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+      <StaggerContainer className="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-3">
+        <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
               Total inflow ({monthLabel(month)})
@@ -294,7 +296,7 @@ function TransactionsContent() {
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {income > 0 ? "+" : ""}
-              {formatAmount(income)} DZD
+              <AnimatedNumber value={income} format={formatAmount} /> DZD
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary">
               <TrendingUp className="h-4 w-4" />
@@ -303,9 +305,9 @@ function TransactionsContent() {
               </span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+        <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
               Total outflow ({monthLabel(month)})
@@ -317,7 +319,7 @@ function TransactionsContent() {
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
               {expenses > 0 ? "-" : ""}
-              {formatAmount(expenses)} DZD
+              <AnimatedNumber value={expenses} format={formatAmount} /> DZD
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-error">
               <TrendingDown className="h-4 w-4" />
@@ -326,9 +328,9 @@ function TransactionsContent() {
               </span>
             </div>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+        <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
               Net balance change
@@ -344,7 +346,7 @@ function TransactionsContent() {
               }`}
             >
               {balance > 0 ? "+" : balance < 0 ? "-" : ""}
-              {formatAmount(balance)} DZD
+              <AnimatedNumber value={Math.abs(balance)} format={formatAmount} /> DZD
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
               {savingsRate !== null ? (
@@ -352,7 +354,7 @@ function TransactionsContent() {
                   <span
                     className={`font-semibold ${savingsRate < 0 ? "text-error" : "text-primary"}`}
                   >
-                    {savingsRate.toFixed(1)}%
+                    <AnimatedNumber value={savingsRate} format={(v) => v.toFixed(1)} />%
                   </span>
                   <span>of income saved</span>
                 </>
@@ -361,8 +363,8 @@ function TransactionsContent() {
               )}
             </div>
           </div>
-        </div>
-      </section>
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* Main card */}
       <div className="flex flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
@@ -377,20 +379,30 @@ function TransactionsContent() {
                   ["income", `Income (${incomeCount})`],
                   ["expense", `Expenses (${expenseCount})`],
                 ] as [TypeFilter, string][]
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => changeTypeFilter(value)}
-                  className={`rounded-md px-3 py-1 text-xs whitespace-nowrap transition-all ${
-                    typeFilter === value
-                      ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
-                      : "font-medium text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+              ).map(([value, label]) => {
+                const active = typeFilter === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => changeTypeFilter(value)}
+                    className={`relative rounded-md px-3 py-1 text-xs whitespace-nowrap transition-colors ${
+                      active
+                        ? "font-semibold text-primary"
+                        : "font-medium text-on-surface-variant hover:text-on-surface"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="transactions-type-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-md bg-surface-container-lowest shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10">{label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center gap-space-xs w-full sm:w-auto">

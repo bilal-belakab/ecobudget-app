@@ -21,6 +21,12 @@ import { CashflowChart } from "@/components/dashboard/cashflow-chart";
 import { AiSmartInsights } from "@/components/dashboard/ai-smart-insights";
 import { SpendingDonut, type DonutSlice } from "@/components/dashboard/spending-donut";
 import { InitialBalanceDialog } from "@/components/dashboard/initial-balance-dialog";
+import {
+  AnimatedNumber,
+  AnimatedProgressBar,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
 import { getCategories } from "@/lib/api/categories";
@@ -257,8 +263,8 @@ function DashboardContent() {
       ) : summary ? (
         <div className={`space-y-gutter-lg transition-opacity ${summaryLoading ? "opacity-60" : ""}`}>
           {/* 4 metric cards */}
-          <div className="grid grid-cols-1 gap-gutter md:grid-cols-2 xl:grid-cols-4">
-            <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all hover:shadow-md">
+          <StaggerContainer className="grid grid-cols-1 gap-gutter md:grid-cols-2 xl:grid-cols-4">
+            <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
                   Current balance
@@ -274,15 +280,15 @@ function DashboardContent() {
                   }`}
                 >
                   {summary.current_balance < 0 ? "-" : ""}
-                  {formatAmount(summary.current_balance)} DZD
+                  <AnimatedNumber value={Math.abs(summary.current_balance)} format={formatAmount} /> DZD
                 </div>
                 <div className="mt-space-sm font-label-sm text-label-sm text-outline truncate">
                   Starting balance: {formatAmount(summary.initial_balance)} DZD
                 </div>
               </div>
-            </div>
+            </StaggerItem>
 
-            <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all hover:shadow-md">
+            <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
                   Month Income
@@ -293,15 +299,15 @@ function DashboardContent() {
               </div>
               <div className="mt-space-md">
                 <div className="font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums text-on-surface truncate">
-                  {formatAmount(income)} DZD
+                  <AnimatedNumber value={income} format={formatAmount} /> DZD
                 </div>
                 <div className="mt-space-sm font-label-sm text-label-sm text-outline truncate">
                   received in {monthLabel(month)}
                 </div>
               </div>
-            </div>
+            </StaggerItem>
 
-            <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all hover:shadow-md">
+            <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
                   Month Expenses
@@ -312,20 +318,20 @@ function DashboardContent() {
               </div>
               <div className="mt-space-md">
                 <div className="font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums text-on-surface truncate">
-                  {formatAmount(expenses)} DZD
+                  <AnimatedNumber value={expenses} format={formatAmount} /> DZD
                 </div>
                 <div className="mt-space-sm flex items-center gap-space-xs">
                   {expensesOfIncome !== null && (
                     <span className="inline-flex items-center rounded-full bg-secondary-container px-2 py-0.5 font-label-sm text-label-sm font-semibold text-on-secondary-container">
-                      {expensesOfIncome.toFixed(1)}%
+                      <AnimatedNumber value={expensesOfIncome} format={(v) => v.toFixed(1)} />%
                     </span>
                   )}
                   <span className="font-label-sm text-label-sm text-outline">of income</span>
                 </div>
               </div>
-            </div>
+            </StaggerItem>
 
-            <div className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all hover:shadow-md">
+            <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
                   Month Savings
@@ -341,7 +347,7 @@ function DashboardContent() {
                   }`}
                 >
                   {summary.savings < 0 ? "-" : ""}
-                  {formatAmount(summary.savings)} DZD
+                  <AnimatedNumber value={Math.abs(summary.savings)} format={formatAmount} /> DZD
                 </div>
                 <div className="mt-space-sm flex items-center gap-space-xs">
                   <span
@@ -351,13 +357,13 @@ function DashboardContent() {
                         : "bg-secondary-container text-on-secondary-container"
                     }`}
                   >
-                    {summary.savings_rate}%
+                    <AnimatedNumber value={summary.savings_rate} format={(v) => String(Math.round(v))} />%
                   </span>
                   <span className="font-label-sm text-label-sm text-outline">savings rate</span>
                 </div>
               </div>
-            </div>
-          </div>
+            </StaggerItem>
+          </StaggerContainer>
 
           {/* Charts */}
           <div className="grid grid-cols-1 gap-gutter lg:grid-cols-12">
@@ -633,12 +639,11 @@ function DashboardContent() {
                             <span className="font-label-md font-bold text-primary">{pct}%</span>
                           </div>
 
-                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container-high">
-                            <div
-                              className="h-full rounded-full bg-primary transition-all duration-500"
-                              style={{ width: `${Math.min(100, pctRaw)}%` }}
-                            />
-                          </div>
+                          <AnimatedProgressBar
+                            percentage={Math.min(100, pctRaw)}
+                            className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container-high"
+                            barClassName="h-full rounded-full bg-primary"
+                          />
 
                           <div className="flex flex-wrap items-center justify-between gap-1 font-label-sm text-outline">
                             <span className="truncate">

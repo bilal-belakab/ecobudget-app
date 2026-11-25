@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
+
 interface HelpSupportDialogProps {
   open: boolean;
   onClose: () => void;
@@ -48,8 +50,6 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   async function handleCopyEmail() {
     try {
       await navigator.clipboard.writeText("bilal.belakab@gmail.com");
@@ -69,20 +69,14 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/60 p-4 sm:p-space-md backdrop-blur-xs"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
+    <AnimatedModal
+      open={open}
+      zIndexClass="z-[70]"
+      backdropClassName="bg-black/60 p-4 sm:p-space-md backdrop-blur-xs"
+      onBackdropClick={onClose}
+      ariaLabelledBy="help-support-title"
+      panelClassName="my-auto flex w-full max-w-[540px] max-h-[90vh] flex-col overflow-y-auto rounded-2xl bg-surface-container-lowest shadow-2xl border border-outline-variant/30"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="help-support-title"
-        className="my-auto flex w-full max-w-[540px] max-h-[90vh] flex-col overflow-y-auto rounded-2xl bg-surface-container-lowest shadow-2xl border border-outline-variant/30 animate-in fade-in zoom-in-95 duration-200"
-      >
         {/* Header */}
         <div className="flex items-start justify-between border-b border-outline-variant/20 px-5 pt-5 pb-4 sm:px-6">
           <div className="flex items-center gap-3.5">
@@ -204,7 +198,6 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }

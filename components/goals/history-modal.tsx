@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, ArrowDown, ArrowUp, History as HistoryIcon, Loader2, X } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
 import { getGoalHistory } from "@/lib/api/goals";
 import { getErrorMessage } from "@/lib/api/client";
 import { formatAmount, formatDateTime } from "@/lib/format";
@@ -17,6 +18,13 @@ export function HistoryModal({ goal, onClose }: HistoryModalProps) {
   const [entries, setEntries] = useState<GoalHistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [cachedGoal, setCachedGoal] = useState<Goal | null>(goal);
+
+  if (goal && goal !== cachedGoal) {
+    setCachedGoal(goal);
+  }
+
+  const activeGoal = goal ?? cachedGoal;
 
   useEffect(() => {
     if (!goal) return;
@@ -48,18 +56,12 @@ export function HistoryModal({ goal, onClose }: HistoryModalProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [goal, onClose]);
 
-  if (!goal) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    <AnimatedModal
+      open={!!goal}
+      onBackdropClick={onClose}
+      panelClassName="my-auto flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="my-auto flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-      >
         <div className="flex items-center justify-between px-4 sm:px-space-lg pb-space-md pt-4 sm:pt-space-lg">
           <div className="flex items-center gap-space-sm min-w-0 pr-2">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
@@ -69,7 +71,7 @@ export function HistoryModal({ goal, onClose }: HistoryModalProps) {
               <h2 className="font-headline-md text-xl sm:text-headline-md font-bold tracking-tight text-on-surface truncate">
                 History
               </h2>
-              <p className="font-body-sm text-xs sm:text-body-sm text-outline truncate">{goal.name}</p>
+              <p className="font-body-sm text-xs sm:text-body-sm text-outline truncate">{activeGoal?.name}</p>
             </div>
           </div>
           <button
@@ -144,7 +146,6 @@ export function HistoryModal({ goal, onClose }: HistoryModalProps) {
             </ul>
           )}
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }

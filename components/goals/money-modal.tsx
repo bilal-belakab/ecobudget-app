@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { AlertCircle, ArrowDown, Loader2, Plus, X } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { depositToGoal, withdrawFromGoal } from "@/lib/api/goals";
@@ -30,6 +31,13 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showDiscard, setShowDiscard] = useState(false);
+  const [cachedGoal, setCachedGoal] = useState<Goal | null>(goal);
+
+  if (goal && goal !== cachedGoal) {
+    setCachedGoal(goal);
+  }
+
+  const activeGoal = goal ?? cachedGoal;
 
   useEffect(() => {
     if (!open) return;
@@ -67,11 +75,11 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
     return () => window.removeEventListener("keydown", onKey);
   }, [open, saving, isDirty, showDiscard]);
 
-  if (!open || !goal) return null;
+  const isOpen = open && !!goal;
 
   const isDeposit = mode === "deposit";
-  const current = Number(goal.current_amount);
-  const target = Number(goal.target_amount);
+  const current = activeGoal ? Number(activeGoal.current_amount) : 0;
+  const target = activeGoal ? Number(activeGoal.target_amount) : 0;
   const remaining = Math.max(0, target - current);
   const n = Number(amount) || 0;
 
@@ -135,15 +143,11 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
+      <AnimatedModal
+        open={isOpen}
+        onBackdropClick={() => !saving && requestClose()}
+        panelClassName="my-auto flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl"
       >
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="my-auto flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        >
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-space-lg pb-space-md pt-4 sm:pt-space-lg">
             <div className="flex items-center gap-space-sm min-w-0 pr-2">
@@ -151,7 +155,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                 {isDeposit ? <Plus className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
               </div>
               <h2 className="font-headline-md text-xl sm:text-headline-md font-bold tracking-tight text-on-surface truncate">
-                {isDeposit ? "Add money to" : "Withdraw from"} {goal.name}
+                {isDeposit ? "Add money to" : "Withdraw from"} {activeGoal?.name}
               </h2>
             </div>
             <button
@@ -172,11 +176,11 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-space-sm">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-container-lowest text-primary shadow-sm">
-                    <CategoryIcon name={goal.icon} className="h-5 w-5" />
+                    <CategoryIcon name={activeGoal?.icon ?? "PiggyBank"} className="h-5 w-5" />
                   </div>
                   <div className="flex flex-col">
                     <span className="font-label-lg text-label-lg font-bold text-on-surface">
-                      {goal.name}
+                      {activeGoal?.name}
                     </span>
                     <span className="font-label-sm text-label-sm text-outline">
                       Target: {formatAmount(target)} DZD
@@ -390,8 +394,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </AnimatedModal>
 
     <DiscardChangesDialog
       open={showDiscard}

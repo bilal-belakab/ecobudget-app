@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   CalendarDays,
@@ -17,6 +18,7 @@ import {
 
 import { BudgetCard, type BudgetStatus } from "@/components/budgets/budget-card";
 import { BudgetModal } from "@/components/budgets/budget-modal";
+import { AnimatedNumber, AnimatedProgressBar, SPRING_SNAPPY } from "@/components/motion/primitives";
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
 import { createBudget, deleteBudget, getBudgetById, getBudgets } from "@/lib/api/budgets";
 import { useUndo } from "@/context/undo-context";
@@ -267,7 +269,7 @@ export default function BudgetsPage() {
               <div>
                 <span className="block font-label-md text-label-md text-outline">Spent</span>
                 <span className="mt-0.5 block whitespace-nowrap font-headline-lg text-xl sm:text-headline-lg font-bold text-on-surface truncate">
-                  {formatAmount(totalSpent)} DZD
+                  <AnimatedNumber value={totalSpent} format={formatAmount} /> DZD
                 </span>
               </div>
               <div>
@@ -279,7 +281,7 @@ export default function BudgetsPage() {
                     totalRemaining < 0 ? "text-error" : "text-primary"
                   }`}
                 >
-                  {formatAmount(totalRemaining)} DZD
+                  <AnimatedNumber value={Math.abs(totalRemaining)} format={formatAmount} /> DZD
                 </span>
               </div>
               <div className="col-span-2 sm:col-span-1">
@@ -306,12 +308,11 @@ export default function BudgetsPage() {
                   {formatAmount(totalSpent)} / {formatAmount(totalLimit)} DZD
                 </span>
               </div>
-              <div className="h-4 w-full overflow-hidden rounded-full bg-surface-container p-0.5">
-                <div
-                  className={`h-full rounded-full shadow-sm transition-all duration-500 ${overall.bar}`}
-                  style={{ width: `${Math.min(100, overallPct)}%` }}
-                />
-              </div>
+              <AnimatedProgressBar
+                percentage={overallPct}
+                className="h-4 w-full overflow-hidden rounded-full bg-surface-container p-0.5"
+                barClassName={`h-full rounded-full shadow-sm ${overall.bar}`}
+              />
             </div>
           </div>
         </div>
@@ -328,20 +329,30 @@ export default function BudgetsPage() {
       <div className="mb-space-md flex flex-col items-stretch justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm lg:flex-row lg:items-center">
         {/* Status pills */}
         <div className="flex w-full sm:w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
-          {filterButtons.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setFilter(value)}
-              className={`whitespace-nowrap rounded-md px-3 py-1 text-xs transition-all ${
-                filter === value
-                  ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
-                  : "font-medium text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          {filterButtons.map(([value, label]) => {
+            const active = filter === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                className={`relative whitespace-nowrap rounded-md px-3 py-1 text-xs transition-colors ${
+                  active
+                    ? "font-semibold text-primary"
+                    : "font-medium text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="budgets-filter-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-md bg-surface-container-lowest shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-space-xs w-full lg:w-auto">
@@ -465,21 +476,23 @@ export default function BudgetsPage() {
             loading ? "opacity-60" : ""
           }`}
         >
-          {visible.map(({ budget, status }) => (
-            <BudgetCard
-              key={budget.id}
-              budget={budget}
-              status={status}
-              editing={editLoadingId === budget.id}
-              month={month}
-              onEdit={openEdit}
-              onDelete={(b) => {
-                if (isPastMonth) return;
-                setDeleteError(null);
-                setDeleteTarget(b);
-              }}
-            />
-          ))}
+          <AnimatePresence mode="popLayout">
+            {visible.map(({ budget, status }) => (
+              <BudgetCard
+                key={budget.id}
+                budget={budget}
+                status={status}
+                editing={editLoadingId === budget.id}
+                month={month}
+                onEdit={openEdit}
+                onDelete={(b) => {
+                  if (isPastMonth) return;
+                  setDeleteError(null);
+                  setDeleteTarget(b);
+                }}
+              />
+            ))}
+          </AnimatePresence>
         </div>
       )}
 

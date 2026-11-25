@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
+
 interface DiscardChangesDialogProps {
   open: boolean;
   onKeepEditing: () => void;
@@ -26,24 +28,17 @@ export function DiscardChangesDialog({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [open, onKeepEditing]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
-          onKeepEditing();
-        }
-      }}
+    <AnimatedModal
+      open={open}
+      zIndexClass="z-[70]"
+      role="alertdialog"
+      backdropClassName="bg-black/60 p-4 backdrop-blur-sm"
+      onBackdropClick={onKeepEditing}
+      ariaLabelledBy="discard-title"
+      ariaDescribedBy="discard-desc"
+      panelClassName="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-6 shadow-2xl border border-outline-variant/20 dark:border-white/10"
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="discard-title"
-        aria-describedby="discard-desc"
-        className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-150 border border-outline-variant/20 dark:border-white/10"
-      >
         <div className="flex items-start gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-400">
             <AlertTriangle className="h-5 w-5" />
@@ -74,7 +69,6 @@ export function DiscardChangesDialog({
             Discard changes
           </button>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }

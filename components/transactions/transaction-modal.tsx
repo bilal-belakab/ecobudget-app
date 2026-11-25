@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   AlertCircle,
   ArrowDown,
@@ -12,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 
+import { AnimatedModal, SPRING_SNAPPY } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { createTransaction, updateTransaction } from "@/lib/api/transactions";
@@ -197,22 +199,16 @@ export function TransactionModal({
     }
   }
 
-  if (!open) return null;
-
   const amountError = !!errors.amount;
   const selectedCategory = typeCategories.find((c) => c.id === categoryId);
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
+      <AnimatedModal
+        open={open}
+        onBackdropClick={() => !saving && requestClose()}
+        panelClassName="my-auto flex w-full max-w-[540px] max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl"
       >
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="my-auto flex w-full max-w-[540px] max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        >
           {/* Header */}
           <div className="flex items-start justify-between px-4 sm:px-space-lg pb-space-sm pt-4 sm:pt-space-lg">
             <div className="flex flex-col gap-0.5">
@@ -242,26 +238,40 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => changeType("expense")}
-              className={`flex items-center justify-center gap-space-xs rounded-md px-space-md py-2 font-label-lg text-label-lg transition-all ${
+              className={`relative flex items-center justify-center gap-space-xs rounded-md px-space-md py-2 font-label-lg text-label-lg transition-colors ${
                 type === "expense"
-                  ? "bg-surface-container-lowest text-error shadow-sm"
-                  : "text-on-surface-variant hover:bg-surface-container-lowest/50 hover:text-on-surface"
+                  ? "text-error"
+                  : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              <ArrowDown className="h-4 w-4" />
-              <span>Expense</span>
+              {type === "expense" && (
+                <motion.span
+                  layoutId="tx-type-toggle"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-md bg-surface-container-lowest shadow-sm"
+                />
+              )}
+              <ArrowDown className="relative z-10 h-4 w-4" />
+              <span className="relative z-10">Expense</span>
             </button>
             <button
               type="button"
               onClick={() => changeType("income")}
-              className={`flex items-center justify-center gap-space-xs rounded-md px-space-md py-2 font-label-lg text-label-lg transition-all ${
+              className={`relative flex items-center justify-center gap-space-xs rounded-md px-space-md py-2 font-label-lg text-label-lg transition-colors ${
                 type === "income"
-                  ? "bg-surface-container-lowest text-primary shadow-sm"
-                  : "text-on-surface-variant hover:bg-surface-container-lowest/50 hover:text-on-surface"
+                  ? "text-primary"
+                  : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              <ArrowUp className="h-4 w-4" />
-              <span>Income</span>
+              {type === "income" && (
+                <motion.span
+                  layoutId="tx-type-toggle"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-md bg-surface-container-lowest shadow-sm"
+                />
+              )}
+              <ArrowUp className="relative z-10 h-4 w-4" />
+              <span className="relative z-10">Income</span>
             </button>
           </div>
 
@@ -445,8 +455,7 @@ export function TransactionModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </AnimatedModal>
 
     <DiscardChangesDialog
       open={showDiscard}

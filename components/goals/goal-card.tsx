@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowDown,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { AnimatedProgressBar, EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { formatAmount, formatShortDate } from "@/lib/format";
 import type { Goal } from "@/types/finance";
@@ -53,32 +55,38 @@ function GoalMenu({ items }: { items: MenuItem[] }) {
       >
         <MoreVertical className="h-5 w-5" />
       </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-outline-variant/30 dark:border-white/10 bg-surface-container-lowest py-1 shadow-md"
-        >
-          {items.map(({ label, icon: Icon, onClick, danger }) => (
-            <button
-              key={label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onClick();
-              }}
-              className={`flex w-full items-center gap-space-xs px-space-sm py-1.5 text-left font-label-sm text-label-sm transition-colors ${
-                danger
-                  ? "text-error hover:bg-error-container"
-                  : "text-on-surface hover:bg-surface-container"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, scale: 0.95, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -4 }}
+            transition={{ duration: 0.14, ease: EASE_OUT }}
+            className="absolute right-0 top-full z-20 mt-1 w-40 origin-top-right rounded-lg border border-outline-variant/30 dark:border-white/10 bg-surface-container-lowest py-1 shadow-md"
+          >
+            {items.map(({ label, icon: Icon, onClick, danger }) => (
+              <button
+                key={label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onClick();
+                }}
+                className={`flex w-full items-center gap-space-xs px-space-sm py-1.5 text-left font-label-sm text-label-sm transition-colors ${
+                  danger
+                    ? "text-error hover:bg-error-container"
+                    : "text-on-surface hover:bg-surface-container"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -163,7 +171,12 @@ export function GoalCard({
   })();
 
   return (
-    <article
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.24, ease: EASE_OUT }}
       className={`group relative flex flex-col justify-between overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-shadow hover:shadow-md ${
         canceled ? "opacity-85" : ""
       } ${achieved ? "ring-1 ring-primary/30" : ""}`}
@@ -226,14 +239,11 @@ export function GoalCard({
             </div>
           </div>
 
-          <div className="mt-space-sm h-2.5 w-full overflow-hidden rounded-full bg-surface-container">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                canceled ? "bg-outline" : "bg-primary"
-              }`}
-              style={{ width: `${Math.min(100, Math.max(0, pctRaw))}%` }}
-            />
-          </div>
+          <AnimatedProgressBar
+            percentage={pctRaw}
+            className="mt-space-sm h-2.5 w-full overflow-hidden rounded-full bg-surface-container"
+            barClassName={`h-full rounded-full ${canceled ? "bg-outline" : "bg-primary"}`}
+          />
 
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
             <span
@@ -338,6 +348,6 @@ export function GoalCard({
           </button>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { Menu, Moon, Sun } from "lucide-react";
 
 import { getUser } from "@/lib/auth";
@@ -62,13 +63,33 @@ export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
           type="button"
           title="Toggle theme"
           onClick={toggleTheme}
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface active:scale-95"
         >
-          {mounted && theme === "dark" ? (
-            <Sun className="h-5 w-5" />
-          ) : (
-            <Moon className="h-5 w-5" />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {mounted && theme === "dark" ? (
+              <motion.span
+                key="sun"
+                initial={{ opacity: 0, rotate: -60, scale: 0.7 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 60, scale: 0.7 }}
+                transition={{ duration: 0.18 }}
+                className="flex items-center justify-center"
+              >
+                <Sun className="h-5 w-5" />
+              </motion.span>
+            ) : (
+              <motion.span
+                key="moon"
+                initial={{ opacity: 0, rotate: 60, scale: 0.7 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: -60, scale: 0.7 }}
+                transition={{ duration: 0.18 }}
+                className="flex items-center justify-center"
+              >
+                <Moon className="h-5 w-5" />
+              </motion.span>
+            )}
+          </AnimatePresence>
         </button>
 
         <NotificationPopover />

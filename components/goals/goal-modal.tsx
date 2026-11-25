@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Plus, Save, Target, X } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { createGoal, updateGoal } from "@/lib/api/goals";
@@ -164,19 +165,13 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
     }
   }
 
-  if (!open) return null;
-
   return (
     <>
-      <div
-        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
+      <AnimatedModal
+        open={open}
+        onBackdropClick={() => !saving && requestClose()}
+        panelClassName="my-auto flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl"
       >
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="my-auto flex w-full max-w-xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        >
           <div className="flex items-start justify-between p-4 sm:p-space-lg pb-0">
             <div>
               <h2 className="font-headline-md text-xl sm:text-headline-md font-bold text-on-surface">
@@ -385,8 +380,7 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      </AnimatedModal>
 
     <DiscardChangesDialog
       open={showDiscard}

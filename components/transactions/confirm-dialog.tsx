@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
+
 type ConfirmDialogProps = {
   open: boolean;
   title: string;
@@ -36,20 +38,15 @@ export function ConfirmDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, loading, onCancel]);
 
-  if (!open) return null;
-
   const danger = variant === "danger";
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && !loading && onCancel()}
+    <AnimatedModal
+      open={open}
+      role="alertdialog"
+      onBackdropClick={() => !loading && onCancel()}
+      panelClassName="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-lg shadow-2xl"
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        className="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-lg shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-      >
         <div className="flex items-start gap-space-md">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
@@ -95,7 +92,6 @@ export function ConfirmDialog({
             {confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertTriangle,
   Bell,
@@ -11,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 
+import { EASE_OUT, SPRING_SNAPPY } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import {
   alertMessage,
@@ -72,16 +74,32 @@ export function NotificationPopover() {
         className="relative flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
       >
         <Bell className="h-5 w-5" />
-        {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 font-label-sm text-[11px] font-bold leading-none text-on-error">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
-        )}
+        <AnimatePresence>
+          {unreadCount > 0 && (
+            <motion.span
+              key="unread-badge"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0 }}
+              transition={SPRING_SNAPPY}
+              className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 font-label-sm text-[11px] font-bold leading-none text-on-error"
+            >
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </motion.span>
+          )}
+        </AnimatePresence>
       </button>
 
       {/* Dropdown panel */}
+      <AnimatePresence>
       {open && (
-        <div className="fixed left-4 right-4 top-16 z-50 overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200 dark:border-white/10 sm:absolute sm:inset-auto sm:right-0 sm:top-12 sm:w-[380px]">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96, y: -6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96, y: -6 }}
+          transition={{ duration: 0.16, ease: EASE_OUT }}
+          className="fixed left-4 right-4 top-16 z-50 origin-top-right overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-2xl dark:border-white/10 sm:absolute sm:inset-auto sm:right-0 sm:top-12 sm:w-[380px]"
+        >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-outline-variant/20 px-4 py-3 dark:border-white/10">
             <div className="flex items-center gap-2">
@@ -122,10 +140,16 @@ export function NotificationPopover() {
               </div>
             ) : (
               <ul className="divide-y divide-outline-variant/15 dark:divide-white/5">
+                <AnimatePresence initial={false}>
                 {notifications.map((n) => (
-                  <li
+                  <motion.li
+                    layout
                     key={n.id}
-                    className={`group relative px-4 py-3 transition-colors ${
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, x: 20, height: 0 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className={`group relative overflow-hidden px-4 py-3 transition-colors ${
                       n.read
                         ? "bg-transparent"
                         : "bg-primary/[0.04] dark:bg-primary/[0.06]"
@@ -218,13 +242,15 @@ export function NotificationPopover() {
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  </li>
+                  </motion.li>
                 ))}
+                </AnimatePresence>
               </ul>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, Check, Loader2, Wallet } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
 import { getErrorMessage } from "@/lib/api/client";
 import { updateCurrentUser } from "@/lib/api/users";
 import { getToken, saveSession } from "@/lib/auth";
@@ -63,8 +64,6 @@ export function InitialBalanceDialog({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, loading]);
 
-  if (!open) return null;
-
   function handleAmountChange(raw: string) {
     let v = raw.replace(/[^\d.]/g, "");
     const dot = v.indexOf(".");
@@ -122,20 +121,13 @@ export function InitialBalanceDialog({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-4 sm:p-space-md backdrop-blur-sm"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !loading) {
-          handleDismiss();
-        }
-      }}
+    <AnimatedModal
+      open={open}
+      backdropClassName="bg-black/70 p-4 sm:p-space-md backdrop-blur-sm"
+      onBackdropClick={() => !loading && handleDismiss()}
+      ariaLabelledBy="onboarding-dialog-title"
+      panelClassName="my-auto flex w-full max-w-lg max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-surface-container-lowest shadow-2xl border border-outline-variant/20"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="onboarding-dialog-title"
-        className="my-auto flex w-full max-w-lg max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-surface-container-lowest shadow-2xl border border-outline-variant/20 animate-in fade-in zoom-in-95 duration-200"
-      >
         {/* Header */}
         <div className="flex items-center gap-4 px-6 pt-6 pb-2">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-secondary-container text-primary">
@@ -254,7 +246,6 @@ export function InitialBalanceDialog({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AnimatedModal>
   );
 }

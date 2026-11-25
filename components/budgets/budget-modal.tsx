@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AlertCircle, ChevronDown, Loader2, PieChart, X } from "lucide-react";
 
+import { AnimatedModal } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
 import { createBudget, updateBudget } from "@/lib/api/budgets";
@@ -159,22 +160,16 @@ export function BudgetModal({
     }
   }
 
-  if (!open) return null;
-
   const selected = categories.find((c) => c.id === categoryId);
   const forMonth = budget ? budget.month.slice(0, 7) : month;
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/70 p-space-md backdrop-blur-sm"
-        onMouseDown={(e) => e.target === e.currentTarget && !saving && requestClose()}
+      <AnimatedModal
+        open={open}
+        onBackdropClick={() => !saving && requestClose()}
+        panelClassName="my-auto w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-xl shadow-2xl"
       >
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="my-auto w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200"
-        >
           <div className="flex items-center justify-between pb-space-md">
             <div className="flex items-center gap-space-sm">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
@@ -346,8 +341,7 @@ export function BudgetModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </AnimatedModal>
 
     <DiscardChangesDialog
       open={showDiscard}

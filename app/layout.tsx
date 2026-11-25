@@ -3,6 +3,7 @@ import { Geist_Mono, Inter, Manrope, Public_Sans } from "next/font/google";
 import "./globals.css";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { MotionProvider } from "@/components/motion/motion-provider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -59,7 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <ThemeProvider>{children}</ThemeProvider>
+        <MotionProvider>
+          <ThemeProvider>{children}</ThemeProvider>
+        </MotionProvider>
       </body>
     </html>
   );
