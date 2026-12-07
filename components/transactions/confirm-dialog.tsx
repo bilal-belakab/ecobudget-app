@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { useEffect, useId } from "react";
+import { AlertTriangle, CheckCircle2, Loader2, type LucideIcon } from "lucide-react";
 
 import { AnimatedModal } from "@/components/motion/primitives";
 
@@ -13,6 +13,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   /** "danger" (red, default) or "primary" (green, for positive actions) */
   variant?: "danger" | "primary";
+  icon?: LucideIcon;
+  zIndexClass?: string;
   loading?: boolean;
   error?: string | null;
   onConfirm: () => void;
@@ -26,11 +28,16 @@ export function ConfirmDialog({
   confirmLabel = "Delete",
   cancelLabel = "Cancel",
   variant = "danger",
+  icon,
+  zIndexClass,
   loading,
   error,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const titleId = useId();
+  const descId = useId();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !loading && onCancel();
@@ -39,13 +46,17 @@ export function ConfirmDialog({
   }, [open, loading, onCancel]);
 
   const danger = variant === "danger";
+  const Icon = icon ?? (danger ? AlertTriangle : CheckCircle2);
 
   return (
     <AnimatedModal
       open={open}
+      zIndexClass={zIndexClass}
       role="alertdialog"
+      ariaLabelledBy={titleId}
+      ariaDescribedBy={descId}
       onBackdropClick={() => !loading && onCancel()}
-      panelClassName="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-lg shadow-2xl"
+      panelClassName="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-xl bg-surface-container-lowest p-5 sm:p-space-lg shadow-2xl border border-outline-variant/20 dark:border-white/10"
     >
         <div className="flex items-start gap-space-md">
           <div
@@ -53,13 +64,18 @@ export function ConfirmDialog({
               danger ? "bg-error-container text-error" : "bg-secondary-container text-primary"
             }`}
           >
-            {danger ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+            <Icon className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-headline-md text-xl sm:text-headline-md tracking-tight text-on-surface">
+            <h2
+              id={titleId}
+              className="font-headline-md text-xl sm:text-headline-md tracking-tight text-on-surface"
+            >
               {title}
             </h2>
-            <p className="mt-1 font-body-sm text-xs sm:text-body-sm text-outline">{message}</p>
+            <p id={descId} className="mt-1 font-body-sm text-xs sm:text-body-sm text-outline">
+              {message}
+            </p>
           </div>
         </div>
 

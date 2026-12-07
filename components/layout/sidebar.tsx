@@ -21,6 +21,7 @@ import {
 
 import { HelpSupportDialog } from "@/components/layout/help-support-dialog";
 import { SPRING_SNAPPY } from "@/components/motion/primitives";
+import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
 import { clearSession } from "@/lib/auth";
 
 type NavItem = { label: string; href: string; icon: LucideIcon };
@@ -55,6 +56,8 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -88,6 +91,7 @@ export function Sidebar({
   }
 
   function handleLogout() {
+    setLoggingOut(true);
     clearSession();
     window.location.href = "/login";
   }
@@ -184,7 +188,10 @@ export function Sidebar({
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => {
+                onMobileClose();
+                setLogoutOpen(true);
+              }}
               title={collapsed ? "Log out" : undefined}
               className={`${baseItem} ${idleItem} w-full ${
                 collapsed ? "lg:justify-center lg:px-0" : ""
@@ -222,6 +229,21 @@ export function Sidebar({
       <HelpSupportDialog
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={logoutOpen}
+        zIndexClass="z-[70]"
+        title="Log out?"
+        message="You will be signed out of your EcoBudget account and returned to the login screen."
+        confirmLabel="Log out"
+        cancelLabel="Cancel"
+        icon={LogOut}
+        loading={loggingOut}
+        onConfirm={handleLogout}
+        onCancel={() => {
+          if (!loggingOut) setLogoutOpen(false);
+        }}
       />
     </>
   );
