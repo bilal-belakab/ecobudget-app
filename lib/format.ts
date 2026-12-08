@@ -1,3 +1,22 @@
+import type { Category } from "@/types/finance";
+
+const FALLBACK_CATEGORY = {
+  name: "Uncategorized",
+  color: "#6d7a77",
+  icon: "Tag",
+} as const;
+
+/** Safe display metadata when a transaction's category is null (e.g. legacy or deleted category). */
+export function resolveCategoryMeta(
+  category: Pick<Category, "name" | "color" | "icon"> | null | undefined
+): { name: string; color: string; icon: string } {
+  return {
+    name: category?.name || FALLBACK_CATEGORY.name,
+    color: category?.color || FALLBACK_CATEGORY.color,
+    icon: category?.icon || FALLBACK_CATEGORY.icon,
+  };
+}
+
 /** 4200 -> "4 200", 1234.5 -> "1 234.50" (sign is NOT included) */
 export function formatAmount(value: number | string): string {
   const n = Math.abs(Number(value));

@@ -15,7 +15,7 @@ import {
 
 import { EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
-import { formatAmount, formatDateTime } from "@/lib/format";
+import { formatAmount, formatDateTime, resolveCategoryMeta } from "@/lib/format";
 import type { Transaction } from "@/types/finance";
 
 export type SortKey = "date" | "amount";
@@ -104,7 +104,7 @@ export function TransactionsTable({
             {visible.map((t, idx) => {
               const when = formatDateTime(t.created_at);
               const isExpense = t.type === "expense";
-              const color = t.category.color;
+              const cat = resolveCategoryMeta(t.category);
               // older rows have no name: show their description as the title instead
               const title = t.name || t.description || "—";
               const subtitle = t.name ? t.description : null;
@@ -132,9 +132,9 @@ export function TransactionsTable({
                     <div className="flex items-center gap-3">
                       <div
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                        style={{ backgroundColor: `${color}1A`, color }}
+                        style={{ backgroundColor: `${cat.color}1A`, color: cat.color }}
                       >
-                        <CategoryIcon name={t.category.icon} className="h-5 w-5" />
+                        <CategoryIcon name={cat.icon} className="h-5 w-5" />
                       </div>
                       <div className="flex min-w-0 flex-col">
                         <span className="truncate font-semibold text-on-surface">{title}</span>
@@ -148,13 +148,13 @@ export function TransactionsTable({
                   <td className="whitespace-nowrap px-space-md py-3.5">
                     <span
                       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                      style={{ backgroundColor: `${color}1A`, color }}
+                      style={{ backgroundColor: `${cat.color}1A`, color: cat.color }}
                     >
                       <span
                         className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: color }}
+                        style={{ backgroundColor: cat.color }}
                       />
-                      {t.category.name}
+                      {cat.name}
                     </span>
                   </td>
 

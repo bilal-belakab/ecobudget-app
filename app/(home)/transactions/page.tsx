@@ -151,7 +151,7 @@ function TransactionsContent() {
     const filtered = all.filter(
       (t) =>
         (typeFilter === "all" || t.type === typeFilter) &&
-        (!categoryFilter || t.category.id === categoryFilter)
+        (!categoryFilter || t.category?.id === categoryFilter)
     );
     const dir = sortDir === "asc" ? 1 : -1;
     return [...filtered].sort((a, b) =>
@@ -193,10 +193,27 @@ function TransactionsContent() {
     }
   }
 
+  function updateMonth(next: string) {
+    setMonth(next);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("month", next);
+      const qs = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+    }
+  }
+
   function clearAll() {
     setTypeFilter("all");
     setCategoryFilter("");
     setMonth(currentMonth());
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("category");
+      params.delete("month");
+      const qs = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+    }
   }
 
   function openCreate() {
@@ -231,21 +248,24 @@ function TransactionsContent() {
       setDeleteTarget(null);
       reload();
 
-      showUndo({
-        message: `Transaction “${target.name || target.description}” deleted`,
-        onUndo: async () => {
-          await createTransaction({
-            type: target.type,
-            amount: Number(target.amount),
-            name: target.name || target.description || "Untitled",
-            description: target.description ?? undefined,
-            payment_method: target.payment_method || "cash",
-            category_id: target.category.id,
-          });
-          reload();
-          window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
-        },
-      });
+      const categoryId = target.category?.id;
+      if (categoryId) {
+        showUndo({
+          message: `Transaction “${target.name || target.description}” deleted`,
+          onUndo: async () => {
+            await createTransaction({
+              type: target.type,
+              amount: Number(target.amount),
+              name: target.name || target.description || "Untitled",
+              description: target.description ?? undefined,
+              payment_method: target.payment_method || "cash",
+              category_id: categoryId,
+            });
+            reload();
+            window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
+          },
+        });
+      }
     } catch (err) {
       setDeleteError(getErrorMessage(err));
     } finally {
@@ -443,19 +463,7 @@ function TransactionsContent() {
                 <button
                   type="button"
                   aria-label="Previous month"
-                  onClick={() =>
-                    canGoBack &&
-                    setMonth((m) => {
-                      const next = shiftMonth(m, -1);
-                      if (typeof window !== "undefined") {
-                        const params = new URLSearchParams(window.location.search);
-                        params.set("month", next);
-                        const qs = params.toString();
-                        window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-                      }
-                      return next;
-                    })
-                  }
+                  onClick={() => canGoBack && updateMonth(shiftMonth(month, -1))}
                   disabled={!canGoBack}
                   className="flex h-10 w-9 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
@@ -468,19 +476,7 @@ function TransactionsContent() {
                 <button
                   type="button"
                   aria-label="Next month"
-                  onClick={() =>
-                    canGoForward &&
-                    setMonth((m) => {
-                      const next = shiftMonth(m, 1);
-                      if (typeof window !== "undefined") {
-                        const params = new URLSearchParams(window.location.search);
-                        params.set("month", next);
-                        const qs = params.toString();
-                        window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-                      }
-                      return next;
-                    })
-                  }
+                  onClick={() => canGoForward && updateMonth(shiftMonth(month, 1))}
                   disabled={!canGoForward}
                   className="flex h-10 w-9 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >

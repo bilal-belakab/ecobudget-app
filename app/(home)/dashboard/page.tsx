@@ -39,6 +39,7 @@ import {
   formatAmount,
   formatDateTime,
   monthLabel,
+  resolveCategoryMeta,
   shiftMonth,
 } from "@/lib/format";
 import type { Category, DashboardSummary, Goal, YearlyReport } from "@/types/finance";
@@ -148,11 +149,14 @@ function DashboardContent() {
     const list = summary?.spending_by_category ?? [];
     // The summary only sends the category NAME, so the color comes from /categories
     const colorByName = new Map(categories.map((c) => [c.name, c.color]));
-    const top = list.slice(0, 4).map((c, i) => ({
-      name: c.category,
-      amount: c.amount,
-      color: colorByName.get(c.category) ?? SLICE_COLORS[i], // fallback if the name isn't found
-    }));
+    const top = list.slice(0, 4).map((c, i) => {
+      const categoryName = c.category || "Uncategorized";
+      return {
+        name: categoryName,
+        amount: c.amount,
+        color: colorByName.get(categoryName) ?? SLICE_COLORS[i], // fallback if the name isn't found
+      };
+    });
     const rest = list.slice(4);
     if (rest.length > 0) {
       top.push({
@@ -520,7 +524,7 @@ function DashboardContent() {
                       {summary.recent_transactions.map((t) => {
                         const when = formatDateTime(t.created_at);
                         const isExpense = t.type === "expense";
-                        const color = t.category.color;
+                        const cat = resolveCategoryMeta(t.category);
                         // older rows have no name: show their description as the title instead
                         const title = t.name || t.description || "—";
                         const subtitle = t.name ? t.description : null;
@@ -547,9 +551,9 @@ function DashboardContent() {
                             <td className="whitespace-nowrap px-space-md py-space-md">
                               <span
                                 className="inline-block rounded-full px-2.5 py-1 text-label-sm font-medium"
-                                style={{ backgroundColor: `${color}1A`, color }}
+                                style={{ backgroundColor: `${cat.color}1A`, color: cat.color }}
                               >
-                                {t.category.name}
+                                {cat.name}
                               </span>
                             </td>
                             <td

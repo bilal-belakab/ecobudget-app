@@ -70,7 +70,7 @@ export function TransactionModal({
       // older rows have no name yet: their description becomes the name
       setName(transaction.name ?? transaction.description ?? "");
       setDescription(transaction.name ? (transaction.description ?? "") : "");
-      setCategoryId(transaction.category.id);
+      setCategoryId(transaction.category?.id ?? "");
     } else {
       setType("expense");
       setAmount("");
@@ -94,7 +94,7 @@ export function TransactionModal({
         amount !== initialAmount ||
         name !== initialName ||
         description !== initialDesc ||
-        categoryId !== transaction.category.id
+        categoryId !== (transaction.category?.id ?? "")
       );
     }
     return (
