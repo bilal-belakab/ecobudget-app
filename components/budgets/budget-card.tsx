@@ -52,6 +52,7 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
   const width = Math.max(0, Math.min(100, budget.percentage));
   // A full budget (100%) is shown as red, not only once it is exceeded
   const isFull = budget.remaining <= 0 || budget.percentage >= 100;
+  const isPastMonth = month < currentMonth();
   const isFutureMonth = month > currentMonth();
   const s = STYLES[isFull ? "exceeded" : status];
 
@@ -130,23 +131,27 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
             </Link>
           )}
 
-          <button
-            type="button"
-            title="Edit"
-            onClick={() => onEdit(budget)}
-            disabled={editing}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
-          >
-            {editing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
-          </button>
-          <button
-            type="button"
-            title="Delete"
-            onClick={() => onDelete(budget)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
+          {!isPastMonth && (
+            <>
+              <button
+                type="button"
+                title="Edit"
+                onClick={() => onEdit(budget)}
+                disabled={editing}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+              >
+                {editing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                title="Delete"
+                onClick={() => onDelete(budget)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </motion.div>
