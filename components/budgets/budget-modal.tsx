@@ -6,6 +6,7 @@ import { AlertCircle, ChevronDown, Loader2, PieChart, X } from "lucide-react";
 import { AnimatedModal } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
+import { useLanguage } from "@/context/language-context";
 import { createBudget, updateBudget } from "@/lib/api/budgets";
 import { getErrorMessage } from "@/lib/api/client";
 import { monthLabel } from "@/lib/format";
@@ -39,6 +40,7 @@ export function BudgetModal({
   onClose,
   onSaved,
 }: BudgetModalProps) {
+  const { locale, dict, t, categoryLabel } = useLanguage();
   const isEdit = budget !== null;
 
   const [categoryId, setCategoryId] = useState("");
@@ -102,7 +104,6 @@ export function BudgetModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, saving, isDirty, showDiscard]);
 
-  // Categories to select from: show all expense categories
   const available = useMemo(() => {
     return categories.filter((c) => c.type === "expense");
   }, [categories]);
@@ -124,8 +125,8 @@ export function BudgetModal({
 
     const next: Errors = {};
     const n = Number(limit);
-    if (!isEdit && !categoryId) next.category = "Please choose a category";
-    if (!limit || Number.isNaN(n) || n <= 0) next.limit = "Please enter a limit greater than 0";
+    if (!isEdit && !categoryId) next.category = dict.budgets.categoryError;
+    if (!limit || Number.isNaN(n) || n <= 0) next.limit = dict.budgets.limitError;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -139,7 +140,6 @@ export function BudgetModal({
       if (budget) {
         await updateBudget(budget.id, { monthly_limit: n, alert_enabled: alertEnabled });
       } else if (existingBudget) {
-        // If a budget already exists for this category in this month, update it seamlessly
         await updateBudget(existingBudget.id, { monthly_limit: n, alert_enabled: alertEnabled });
       } else {
         await createBudget({
@@ -149,7 +149,6 @@ export function BudgetModal({
           alert_enabled: alertEnabled,
         });
       }
-      // Notify the notification system that data changed
       window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "budget" } }));
       onSaved();
       onClose();
@@ -177,16 +176,16 @@ export function BudgetModal({
               </div>
               <div>
                 <h3 className="font-headline-md text-xl sm:text-headline-md font-bold text-on-surface">
-                  {isEdit ? "Edit Budget" : "New Category Budget"}
+                  {isEdit ? dict.budgets.modalEditTitle : dict.budgets.modalNewTitle}
                 </h3>
                 <p className="font-body-sm text-xs sm:text-body-sm text-outline">
-                  For {monthLabel(forMonth)}
+                  {t(dict.budgets.modalForMonth, { month: monthLabel(forMonth, locale) })}
                 </p>
               </div>
             </div>
             <button
               type="button"
-              aria-label="Close dialog"
+              aria-label={dict.common.closeDialog}
               onClick={requestClose}
               disabled={saving}
               className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
@@ -199,7 +198,7 @@ export function BudgetModal({
           {/* Category */}
           <div>
             <label htmlFor="budget-category" className={labelClass}>
-              Category
+              {dict.budgets.categoryLabel}
             </label>
 
             {isEdit ? (
@@ -207,18 +206,20 @@ export function BudgetModal({
                 <span style={{ color: budget.category.color }}>
                   <CategoryIcon name={budget.category.icon} className="h-5 w-5" />
                 </span>
-                <span className="font-label-lg text-label-lg">{budget.category.name}</span>
+                <span className="font-label-lg text-label-lg">
+                  {categoryLabel(budget.category.name, budget.category.is_default)}
+                </span>
               </div>
             ) : available.length === 0 ? (
               <p className="rounded-lg bg-surface-container-low px-space-md py-3 font-body-sm text-body-sm text-on-surface-variant">
-                No expense categories found. Please add an expense category in Settings first.
+                {dict.budgets.noExpenseCategories}
               </p>
             ) : (
               <>
                 <div className="relative">
                   {selected && (
                     <span
-                      className="pointer-events-none absolute left-space-md top-1/2 -translate-y-1/2"
+                      className="pointer-events-none absolute start-space-md top-1/2 -translate-y-1/2"
                       style={{ color: selected.color }}
                     >
                       <CategoryIcon name={selected.icon} className="h-5 w-5" />
@@ -231,20 +232,20 @@ export function BudgetModal({
                       setCategoryId(e.target.value);
                       if (errors.category) setErrors((er) => ({ ...er, category: undefined }));
                     }}
-                    className={`h-11 w-full appearance-none rounded-lg bg-surface-container-low pr-10 font-body-md text-body-md text-on-surface outline-none focus:ring-2 focus:ring-primary/20 ${
-                      selected ? "pl-11" : "pl-space-md"
+                    className={`h-11 w-full appearance-none rounded-lg bg-surface-container-low pe-10 font-body-md text-body-md text-on-surface outline-none focus:ring-2 focus:ring-primary/20 ${
+                      selected ? "ps-11" : "ps-space-md"
                     } ${errors.category ? "ring-2 ring-error" : ""}`}
                   >
                     <option value="" disabled>
-                      Select category
+                      {dict.common.selectCategory}
                     </option>
                     {available.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name}
+                        {categoryLabel(c.name, c.is_default)}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
+                  <ChevronDown className="pointer-events-none absolute end-3 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
                 </div>
                 {errors.category && (
                   <p className="mt-1.5 flex items-center gap-1.5 px-1 font-body-sm text-body-sm font-medium text-error">
@@ -259,11 +260,11 @@ export function BudgetModal({
           {/* Limit */}
           <div>
             <label htmlFor="budget-limit" className={labelClass}>
-              Monthly Spend Limit
+              {dict.budgets.monthlySpendLimit}
             </label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-metric-tabular text-body-lg font-bold text-on-surface-variant">
-                DZD
+              <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 font-metric-tabular text-body-lg font-bold text-on-surface-variant">
+                {dict.common.currency}
               </span>
               <input
                 id="budget-limit"
@@ -272,7 +273,7 @@ export function BudgetModal({
                 placeholder="15000"
                 value={limit}
                 onChange={(e) => handleLimitChange(e.target.value)}
-                className={`h-11 w-full rounded-lg bg-surface-container-low pl-14 pr-space-md font-metric-tabular text-body-lg tabular-nums text-on-surface outline-none focus:ring-2 focus:ring-primary/20 ${
+                className={`h-11 w-full rounded-lg bg-surface-container-low ps-14 pe-space-md font-metric-tabular text-body-lg tabular-nums text-on-surface outline-none focus:ring-2 focus:ring-primary/20 ${
                   errors.limit ? "ring-2 ring-error" : ""
                 }`}
               />
@@ -287,14 +288,14 @@ export function BudgetModal({
 
           {/* Alerts */}
           <div>
-            <span className={labelClass}>Alerts</span>
+            <span className={labelClass}>{dict.budgets.alertsLabel}</span>
             <div className="flex items-center justify-between gap-space-md rounded-lg bg-surface-container-low px-space-md py-space-sm">
               <div className="flex flex-col">
                 <span className="font-label-lg text-label-lg font-semibold text-on-surface">
-                  Alert me about this budget
+                  {dict.budgets.alertToggleTitle}
                 </span>
                 <span className="font-body-sm text-body-sm text-outline">
-                  Get notified when spending gets close to the limit
+                  {dict.budgets.alertToggleSubtitle}
                 </span>
               </div>
               <button
@@ -308,7 +309,7 @@ export function BudgetModal({
               >
                 <span
                   className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                    alertEnabled ? "left-[22px]" : "left-0.5"
+                    alertEnabled ? "start-[22px]" : "start-0.5"
                   }`}
                 />
               </button>
@@ -329,7 +330,7 @@ export function BudgetModal({
               disabled={saving}
               className="rounded-lg px-space-md py-2.5 font-label-lg text-label-lg text-on-surface-variant transition-colors hover:bg-surface-container-high disabled:opacity-50"
             >
-              Cancel
+              {dict.common.cancel}
             </button>
             <button
               type="submit"
@@ -337,7 +338,7 @@ export function BudgetModal({
               className="flex items-center gap-space-xs rounded-lg bg-primary px-space-lg py-2.5 font-label-lg text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isEdit ? "Save changes" : "Establish Budget"}
+              {isEdit ? dict.common.saveChanges : dict.budgets.establishBudget}
             </button>
           </div>
         </form>

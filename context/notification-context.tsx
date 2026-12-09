@@ -11,6 +11,12 @@ import {
 
 import { getBudgets } from "@/lib/api/budgets";
 import { currentMonth, formatAmount } from "@/lib/format";
+import {
+  formatMessage,
+  getDictionary,
+  localizeCategoryName,
+} from "@/lib/i18n";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/types";
 import type { Budget } from "@/types/finance";
 
 // ---------------------------------------------------------------------------
@@ -25,6 +31,7 @@ export interface BudgetNotification {
   budgetId: string;
   categoryId: string;
   categoryName: string;
+  categoryIsDefault?: boolean;
   categoryIcon: string;
   categoryColor: string;
   month: string;
@@ -119,6 +126,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             budgetId: b.id,
             categoryId: b.category.id,
             categoryName: b.category.name,
+            categoryIsDefault: b.category.is_default,
             categoryIcon: b.category.icon,
             categoryColor: b.category.color,
             month,
@@ -233,11 +241,32 @@ export function useNotifications() {
 // Helper: human-readable alert text
 // ---------------------------------------------------------------------------
 
-export function alertMessage(n: BudgetNotification): string {
+export function alertMessage(
+  n: BudgetNotification,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  const dict = getDictionary(locale);
   const spent = formatAmount(n.spent);
   const limit = formatAmount(n.limit);
+  const category = localizeCategoryName(
+    n.categoryName,
+    dict,
+    n.categoryIsDefault
+  );
   if (n.level === "exceeded") {
-    return `${n.categoryName} is over budget! ${spent} / ${limit} DZD (${n.percentage}%)`;
+    return formatMessage(dict.notifications.overBudgetMessage, {
+      category,
+      spent,
+      limit,
+      currency: dict.common.currency,
+      pct: n.percentage,
+    });
   }
-  return `${n.categoryName} has reached ${n.percentage}% of its budget (${spent} / ${limit} DZD)`;
+  return formatMessage(dict.notifications.reachedBudgetMessage, {
+    category,
+    spent,
+    limit,
+    currency: dict.common.currency,
+    pct: n.percentage,
+  });
 }

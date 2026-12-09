@@ -4,6 +4,7 @@ import { useEffect, useId } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, type LucideIcon } from "lucide-react";
 
 import { AnimatedModal } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -25,8 +26,8 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = "Delete",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   variant = "danger",
   icon,
   zIndexClass,
@@ -35,8 +36,11 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { dict } = useLanguage();
   const titleId = useId();
   const descId = useId();
+  const resolvedConfirmLabel = confirmLabel ?? dict.common.delete;
+  const resolvedCancelLabel = cancelLabel ?? dict.common.cancel;
 
   useEffect(() => {
     if (!open) return;
@@ -92,7 +96,7 @@ export function ConfirmDialog({
             disabled={loading}
             className="w-full sm:w-auto text-center justify-center rounded-lg bg-surface-container px-space-md py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high disabled:opacity-50"
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </button>
           <button
             type="button"
@@ -105,7 +109,7 @@ export function ConfirmDialog({
             }`}
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </button>
         </div>
     </AnimatedModal>

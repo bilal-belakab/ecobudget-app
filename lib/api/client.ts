@@ -1,6 +1,8 @@
 import axios from "axios";
 
 import { clearSession, getToken } from "@/lib/auth";
+import { getDictionary, isLocale } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@/lib/i18n/types";
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api",
@@ -31,18 +33,22 @@ api.interceptors.response.use(
   }
 );
 
-export function getErrorMessage(
-  err: unknown,
-  fallback = "Something went wrong. Please try again."
-): string {
+export function getErrorMessage(err: unknown, fallback?: string): string {
+  const locale =
+    typeof document !== "undefined" && isLocale(document.documentElement.lang)
+      ? document.documentElement.lang
+      : DEFAULT_LOCALE;
+  const dict = getDictionary(locale);
+  const defaultFallback = fallback ?? dict.common.genericError;
+
   if (axios.isAxiosError(err)) {
     if (err.code === "ERR_NETWORK") {
-      return "Cannot reach the server. Is the API running?";
+      return dict.common.networkError;
     }
     const data = err.response?.data as
       | { message?: string; error?: string }
       | undefined;
-    return data?.message ?? data?.error ?? fallback;
+    return data?.message ?? data?.error ?? defaultFallback;
   }
-  return fallback;
+  return defaultFallback;
 }

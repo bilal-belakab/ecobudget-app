@@ -15,6 +15,7 @@ import {
 
 import { EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { useLanguage } from "@/context/language-context";
 import { formatAmount, formatDateTime, resolveCategoryMeta } from "@/lib/format";
 import type { Transaction } from "@/types/finance";
 
@@ -52,6 +53,7 @@ export function TransactionsTable({
   editingId,
   readOnly = false,
 }: TransactionsTableProps) {
+  const { locale, dict, t } = useLanguage();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -66,10 +68,13 @@ export function TransactionsTable({
     (_, i) => firstPage + i
   );
 
+  const fromCount = rows.length === 0 ? 0 : start + 1;
+  const toCount = Math.min(start + pageSize, rows.length);
+
   return (
     <>
       <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[620px] border-collapse text-left">
+        <table className="w-full min-w-[620px] border-collapse text-start">
           <thead>
             <tr className="select-none bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-outline">
               <th className="px-space-md py-3 font-semibold">
@@ -78,40 +83,41 @@ export function TransactionsTable({
                   onClick={() => onSort("date")}
                   className="flex items-center gap-1 uppercase transition-colors hover:text-on-surface"
                 >
-                  <span>Date &amp; Time</span>
+                  <span>{dict.transactions.colDateTime}</span>
                   <SortIcon active={sortKey === "date"} dir={sortDir} />
                 </button>
               </th>
-              <th className="px-space-md py-3 font-semibold">Name</th>
-              <th className="px-space-md py-3 font-semibold">Category</th>
-              <th className="px-space-md py-3 text-right font-semibold">
+              <th className="px-space-md py-3 font-semibold">{dict.transactions.colName}</th>
+              <th className="px-space-md py-3 font-semibold">{dict.transactions.colCategory}</th>
+              <th className="px-space-md py-3 text-end font-semibold">
                 <button
                   type="button"
                   onClick={() => onSort("amount")}
-                  className="ml-auto flex items-center gap-1 uppercase transition-colors hover:text-on-surface"
+                  className="ms-auto flex items-center gap-1 uppercase transition-colors hover:text-on-surface"
                 >
-                  <span>Amount</span>
+                  <span>{dict.transactions.colAmount}</span>
                   <SortIcon active={sortKey === "amount"} dir={sortDir} />
                 </button>
               </th>
               {!readOnly && (
-                <th className="w-24 px-space-md py-3 text-center font-semibold">Actions</th>
+                <th className="w-24 px-space-md py-3 text-center font-semibold">
+                  {dict.transactions.colActions}
+                </th>
               )}
             </tr>
           </thead>
 
           <tbody className="divide-y divide-surface-container-high font-body-sm text-body-sm">
-            {visible.map((t, idx) => {
-              const when = formatDateTime(t.created_at);
-              const isExpense = t.type === "expense";
-              const cat = resolveCategoryMeta(t.category);
-              // older rows have no name: show their description as the title instead
-              const title = t.name || t.description || "—";
-              const subtitle = t.name ? t.description : null;
+            {visible.map((tx, idx) => {
+              const when = formatDateTime(tx.created_at, locale);
+              const isExpense = tx.type === "expense";
+              const cat = resolveCategoryMeta(tx.category, locale);
+              const title = tx.name || tx.description || "—";
+              const subtitle = tx.name ? tx.description : null;
 
               return (
                 <motion.tr
-                  key={t.id}
+                  key={tx.id}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.25), ease: EASE_OUT }}
@@ -158,7 +164,7 @@ export function TransactionsTable({
                     </span>
                   </td>
 
-                  <td className="whitespace-nowrap px-space-md py-3.5 text-right">
+                  <td className="whitespace-nowrap px-space-md py-3.5 text-end">
                     <div
                       className={`inline-flex items-center gap-1 font-metric-tabular text-sm font-bold tabular-nums ${
                         isExpense ? "text-error" : "text-primary"
@@ -170,8 +176,11 @@ export function TransactionsTable({
                         <ArrowUp className="h-3.5 w-3.5" />
                       )}
                       <span>
-                        {isExpense ? "-" : "+"}
-                        {formatAmount(t.amount)} DZD
+                        <span dir="ltr">
+                          {isExpense ? "-" : "+"}
+                          {formatAmount(tx.amount)}
+                        </span>{" "}
+                        {dict.common.currency}
                       </span>
                     </div>
                   </td>
@@ -181,12 +190,13 @@ export function TransactionsTable({
                     <div className="flex items-center justify-center gap-1">
                       <button
                         type="button"
-                        title="Edit"
-                        onClick={() => onEdit(t)}
-                        disabled={editingId === t.id}
+                        title={dict.common.edit}
+                        aria-label={dict.common.edit}
+                        onClick={() => onEdit(tx)}
+                        disabled={editingId === tx.id}
                         className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
                       >
-                        {editingId === t.id ? (
+                        {editingId === tx.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <Pencil className="h-4 w-4" />
@@ -194,8 +204,9 @@ export function TransactionsTable({
                       </button>
                       <button
                         type="button"
-                        title="Delete"
-                        onClick={() => onDelete(t)}
+                        title={dict.common.delete}
+                        aria-label={dict.common.delete}
+                        onClick={() => onDelete(tx)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -212,18 +223,18 @@ export function TransactionsTable({
 
       {/* Pagination */}
       <div className="flex flex-col items-center justify-between gap-space-sm bg-surface-container-lowest px-space-md py-space-md sm:flex-row">
-        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-space-sm sm:gap-space-md text-center sm:text-left">
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-space-sm sm:gap-space-md text-center sm:text-start">
           <span className="font-body-sm text-body-sm text-outline">
-            Showing{" "}
-            <span className="font-semibold text-on-surface">{rows.length === 0 ? 0 : start + 1}</span>{" "}
-            to{" "}
-            <span className="font-semibold text-on-surface">
-              {Math.min(start + pageSize, rows.length)}
-            </span>{" "}
-            of <span className="font-semibold text-on-surface">{rows.length}</span> entries
+            {t(dict.transactions.showingEntries, {
+              from: fromCount,
+              to: toCount,
+              total: rows.length,
+            })}
           </span>
           <div className="flex items-center gap-1">
-            <span className="font-label-sm text-label-sm text-outline">Rows:</span>
+            <span className="font-label-sm text-label-sm text-outline">
+              {dict.transactions.rowsLabel}
+            </span>
             <select
               value={pageSize}
               onChange={(e) => {
@@ -232,9 +243,9 @@ export function TransactionsTable({
               }}
               className="rounded bg-surface-container-low px-2 py-1 text-xs text-on-surface dark:bg-surface-container dark:text-on-surface focus:outline-none"
             >
-              <option value={10}>10 per page</option>
-              <option value={25}>25 per page</option>
-              <option value={50}>50 per page</option>
+              <option value={10}>{t(dict.transactions.perPage, { count: 10 })}</option>
+              <option value={25}>{t(dict.transactions.perPage, { count: 25 })}</option>
+              <option value={50}>{t(dict.transactions.perPage, { count: 50 })}</option>
             </select>
           </div>
         </div>
@@ -244,10 +255,10 @@ export function TransactionsTable({
             type="button"
             onClick={() => setPage(safePage - 1)}
             disabled={safePage === 1}
-            aria-label="Previous page"
+            aria-label={dict.transactions.previousPage}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:opacity-40"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
           </button>
           {pageNumbers.map((n) => (
             <button
@@ -267,10 +278,10 @@ export function TransactionsTable({
             type="button"
             onClick={() => setPage(safePage + 1)}
             disabled={safePage === totalPages}
-            aria-label="Next page"
+            aria-label={dict.transactions.nextPage}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:opacity-40"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5 rtl:rotate-180" />
           </button>
         </div>
       </div>

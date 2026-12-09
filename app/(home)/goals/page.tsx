@@ -21,6 +21,8 @@ import { HistoryModal } from "@/components/goals/history-modal";
 import { MoneyModal, type MoneyMode } from "@/components/goals/money-modal";
 import { AnimatedNumber, SPRING_SNAPPY, StaggerContainer, StaggerItem } from "@/components/motion/primitives";
 import { ConfirmDialog } from "@/components/transactions/confirm-dialog";
+import { useLanguage } from "@/context/language-context";
+import { useUndo } from "@/context/undo-context";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   achieveGoal,
@@ -30,19 +32,11 @@ import {
   getAllGoals,
   reactivateGoal,
 } from "@/lib/api/goals";
-import { useUndo } from "@/context/undo-context";
 import { formatAmount } from "@/lib/format";
 import type { Goal, GoalStatus } from "@/types/finance";
 
 type Filter = "all" | GoalStatus;
 type Sort = "newest" | "progress" | "target" | "name";
-
-const SORT_LABEL: Record<Sort, string> = {
-  newest: "Newest",
-  progress: "Progress",
-  target: "Target amount",
-  name: "Name",
-};
 
 const progressOf = (g: Goal) => {
   const t = Number(g.target_amount);
@@ -51,6 +45,7 @@ const progressOf = (g: Goal) => {
 
 export default function GoalsPage() {
   const { showUndo } = useUndo();
+  const { locale, dict, t } = useLanguage();
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +80,7 @@ export default function GoalsPage() {
         if (!cancelled) setGoals(data);
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Could not load goals."));
+        if (!cancelled) setError(getErrorMessage(err, dict.goals.loadErrorFallback));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -94,7 +89,7 @@ export default function GoalsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, dict.goals.loadErrorFallback]);
 
   const all = goals ?? [];
 
@@ -106,7 +101,6 @@ export default function GoalsPage() {
     canceled: all.filter((g) => g.status === "canceled").length,
   };
 
-  // Money that is currently held inside goals: in progress + completed (not yet achieved)
   const active = all.filter((g) => g.status === "in_progress" || g.status === "completed");
   const totalSaved = active.reduce((s, g) => s + Number(g.current_amount), 0);
   const totalTarget = active.reduce((s, g) => s + Number(g.target_amount), 0);
@@ -127,12 +121,12 @@ export default function GoalsPage() {
         case "target":
           return Number(b.target_amount) - Number(a.target_amount);
         case "name":
-          return a.name.localeCompare(b.name);
+          return a.name.localeCompare(b.name, locale);
         default:
           return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
     });
-  }, [all, filter, query, sort]);
+  }, [all, filter, query, sort, locale]);
 
   function openCreate() {
     setEditing(null);
@@ -183,7 +177,7 @@ export default function GoalsPage() {
       reload();
 
       showUndo({
-        message: `Goal “${target.name}” deleted`,
+        message: t(dict.goals.deletedToast, { name: target.name }),
         onUndo: async () => {
           await createGoal({
             name: target.name,
@@ -217,12 +211,19 @@ export default function GoalsPage() {
     }
   }
 
+  const sortLabels: Record<Sort, string> = {
+    newest: dict.goals.sortNewest,
+    progress: dict.goals.sortProgress,
+    target: dict.goals.sortTarget,
+    name: dict.goals.sortName,
+  };
+
   const tabs: [Filter, string][] = [
-    ["all", `All Goals (${counts.all})`],
-    ["in_progress", `In Progress (${counts.in_progress})`],
-    ["completed", `Completed (${counts.completed})`],
-    ["achieved", `Achieved (${counts.achieved})`],
-    ["canceled", `Canceled (${counts.canceled})`],
+    ["all", t(dict.goals.tabAll, { count: counts.all })],
+    ["in_progress", t(dict.goals.tabInProgress, { count: counts.in_progress })],
+    ["completed", t(dict.goals.tabCompleted, { count: counts.completed })],
+    ["achieved", t(dict.goals.tabAchieved, { count: counts.achieved })],
+    ["canceled", t(dict.goals.tabCanceled, { count: counts.canceled })],
   ];
 
   return (
@@ -231,10 +232,10 @@ export default function GoalsPage() {
       <header className="mb-space-lg flex flex-col justify-between gap-space-md pt-space-xs sm:flex-row sm:items-end">
         <div className="flex flex-col gap-space-xs">
           <h1 className="font-headline-display text-2xl sm:text-headline-display tracking-tight text-on-surface">
-            Goals
+            {dict.goals.title}
           </h1>
           <p className="max-w-2xl font-body-md text-sm sm:text-body-md text-on-surface-variant">
-            Track your savings goals and your progress.
+            {dict.goals.subtitle}
           </p>
         </div>
         <button
@@ -243,7 +244,7 @@ export default function GoalsPage() {
           className="flex h-10 shrink-0 items-center gap-space-xs self-start rounded-lg bg-primary px-space-lg font-label-lg text-label-lg font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container sm:self-auto"
         >
           <Plus className="h-5 w-5" />
-          <span>New goal</span>
+          <span>{dict.goals.newGoal}</span>
         </button>
       </header>
 
@@ -252,7 +253,7 @@ export default function GoalsPage() {
         <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
-              Total saved
+              {dict.goals.totalSaved}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
               <PiggyBank className="h-5 w-5" />
@@ -260,12 +261,14 @@ export default function GoalsPage() {
           </div>
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              <AnimatedNumber value={totalSaved} format={formatAmount} /> DZD
+              <AnimatedNumber value={totalSaved} format={formatAmount} /> {dict.common.currency}
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary truncate">
               <TrendingUp className="h-4 w-4 shrink-0" />
               <span className="truncate">
-                held across {active.length} active {active.length === 1 ? "goal" : "goals"}
+                {active.length === 1
+                  ? dict.goals.heldAcrossOne
+                  : t(dict.goals.heldAcrossMany, { count: active.length })}
               </span>
             </div>
           </div>
@@ -274,7 +277,7 @@ export default function GoalsPage() {
         <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
-              Total target
+              {dict.goals.totalTarget}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant">
               <Target className="h-5 w-5" />
@@ -282,13 +285,13 @@ export default function GoalsPage() {
           </div>
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              <AnimatedNumber value={totalTarget} format={formatAmount} /> DZD
+              <AnimatedNumber value={totalTarget} format={formatAmount} /> {dict.common.currency}
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant truncate">
               <span className="font-semibold text-primary">
                 <AnimatedNumber value={savedPct} format={(v) => v.toFixed(1)} />%
               </span>
-              <span className="truncate">saved across active goals</span>
+              <span className="truncate">{dict.goals.savedAcrossActive}</span>
             </div>
           </div>
         </StaggerItem>
@@ -296,7 +299,7 @@ export default function GoalsPage() {
         <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
-              Remaining to save
+              {dict.goals.remainingToSave}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant">
               <Flag className="h-5 w-5" />
@@ -304,10 +307,13 @@ export default function GoalsPage() {
           </div>
           <div className="mt-space-md">
             <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              <AnimatedNumber value={totalRemaining} format={formatAmount} /> DZD
+              <AnimatedNumber value={totalRemaining} format={formatAmount} /> {dict.common.currency}
             </div>
             <div className="mt-space-xs font-label-md text-label-md text-outline truncate">
-              {counts.achieved} achieved • {counts.completed} ready to mark
+              {t(dict.goals.statsSummary, {
+                achieved: counts.achieved,
+                completed: counts.completed,
+              })}
             </div>
           </div>
         </StaggerItem>
@@ -318,19 +324,19 @@ export default function GoalsPage() {
         {/* Status pills */}
         <div className="flex w-full sm:w-fit max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-1">
           {tabs.map(([value, label]) => {
-            const active = filter === value;
+            const activeTab = filter === value;
             return (
               <button
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
                 className={`relative whitespace-nowrap rounded-md px-3 py-1 text-xs transition-colors ${
-                  active
+                  activeTab
                     ? "font-semibold text-primary"
                     : "font-medium text-on-surface-variant hover:text-on-surface"
                 }`}
               >
-                {active && (
+                {activeTab && (
                   <motion.span
                     layoutId="goals-filter-pill"
                     transition={SPRING_SNAPPY}
@@ -346,33 +352,33 @@ export default function GoalsPage() {
         <div className="flex flex-wrap items-center gap-space-xs w-full lg:w-auto">
           {/* Search */}
           <div className="relative flex-1 sm:w-64 min-w-[180px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search goals..."
-              aria-label="Search goals"
-              className="h-10 w-full rounded-lg bg-surface-container-low pl-9 pr-3 text-xs font-medium text-on-surface outline-none transition-colors placeholder:text-outline hover:bg-surface-container-high focus:ring-2 focus:ring-primary/20"
+              placeholder={dict.goals.searchPlaceholder}
+              aria-label={dict.goals.searchAria}
+              className="h-10 w-full rounded-lg bg-surface-container-low ps-9 pe-3 text-xs font-medium text-on-surface outline-none transition-colors placeholder:text-outline hover:bg-surface-container-high focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
           {/* Sort */}
           <div className="relative flex-1 sm:flex-initial">
-            <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <ArrowUpDown className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              aria-label="Sort goals"
-              className="h-10 w-full appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
+              aria-label={dict.goals.sortAria}
+              className="h-10 w-full appearance-none rounded-lg bg-surface-container-low ps-9 pe-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
             >
-              {(Object.keys(SORT_LABEL) as Sort[]).map((s) => (
+              {(Object.keys(sortLabels) as Sort[]).map((s) => (
                 <option key={s} value={s}>
-                  Sort: {SORT_LABEL[s]}
+                  {t(dict.goals.sortPrefix, { label: sortLabels[s] })}
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <ChevronDown className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
           </div>
         </div>
       </section>
@@ -400,7 +406,7 @@ export default function GoalsPage() {
             <AlertCircle className="h-8 w-8" />
           </div>
           <h3 className="mb-space-xs font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
-            Couldn&apos;t load goals
+            {dict.goals.loadErrorTitle}
           </h3>
           <p className="mb-space-lg max-w-md font-body-md text-body-md text-on-surface-variant">
             {error}
@@ -411,13 +417,13 @@ export default function GoalsPage() {
             className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
           >
             <RefreshCw className="h-4 w-4" />
-            <span>Try again</span>
+            <span>{dict.common.tryAgain}</span>
           </button>
         </div>
       ) : all.length === 0 ? (
         <div className="relative flex min-h-[420px] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-surface-container-lowest p-space-xl shadow-sm">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-surface-container-low opacity-60" />
-          <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-secondary-container/20 opacity-40" />
+          <div className="pointer-events-none absolute -end-24 -top-24 h-96 w-96 rounded-full bg-surface-container-low opacity-60" />
+          <div className="pointer-events-none absolute -bottom-24 -start-24 h-80 w-80 rounded-full bg-secondary-container/20 opacity-40" />
           <div className="relative z-10 mx-auto flex max-w-lg flex-col items-center text-center">
             <div className="relative mb-space-lg flex items-center justify-center">
               <div className="absolute h-36 w-36 rounded-full bg-surface-container-low" />
@@ -426,10 +432,10 @@ export default function GoalsPage() {
               </div>
             </div>
             <h2 className="mb-space-xs font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface">
-              No goals yet
+              {dict.goals.emptyTitle}
             </h2>
             <p className="mx-auto mb-space-xl max-w-md font-body-lg text-body-lg text-on-surface-variant">
-              Set a savings target to track your progress
+              {dict.goals.emptyBody}
             </p>
             <button
               type="button"
@@ -437,14 +443,14 @@ export default function GoalsPage() {
               className="group inline-flex items-center justify-center gap-space-sm rounded-lg bg-primary px-space-xl py-3.5 font-label-lg text-label-lg font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
             >
               <Flag className="h-5 w-5 transition-transform group-hover:scale-110" />
-              <span>Create your first goal</span>
+              <span>{dict.goals.createFirstGoal}</span>
             </button>
           </div>
         </div>
       ) : visible.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl bg-surface-container-lowest px-space-md py-16 text-center shadow-sm">
           <h3 className="mb-space-xs font-headline-sm text-headline-sm font-semibold text-on-surface">
-            No goals match your filters
+            {dict.goals.noMatchingTitle}
           </h3>
           <button
             type="button"
@@ -454,7 +460,7 @@ export default function GoalsPage() {
             }}
             className="font-label-lg text-label-lg text-primary hover:underline"
           >
-            Clear filters
+            {dict.goals.clearFilters}
           </button>
         </div>
       ) : (
@@ -501,7 +507,9 @@ export default function GoalsPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container">
               <Plus className="h-6 w-6" />
             </div>
-            <span className="font-label-lg text-label-lg font-semibold">Start a new target</span>
+            <span className="font-label-lg text-label-lg font-semibold">
+              {dict.goals.startNewTarget}
+            </span>
           </motion.button>
         </section>
       )}
@@ -526,14 +534,21 @@ export default function GoalsPage() {
 
       <ConfirmDialog
         open={!!cancelTarget}
-        title={cancelTarget ? `Cancel “${cancelTarget.name}”?` : ""}
-        message={
+        title={
           cancelTarget
-            ? `${formatAmount(cancelTarget.current_amount)} DZD will be returned to your balance. The goal moves to the Canceled tab, and you can reactivate it later.`
+            ? t(dict.goals.cancelConfirmTitle, { name: cancelTarget.name })
             : ""
         }
-        confirmLabel="Cancel goal"
-        cancelLabel="Keep goal"
+        message={
+          cancelTarget
+            ? t(dict.goals.cancelConfirmMessage, {
+                amount: formatAmount(cancelTarget.current_amount),
+                currency: dict.common.currency,
+              })
+            : ""
+        }
+        confirmLabel={dict.goals.cancelConfirmButton}
+        cancelLabel={dict.goals.keepGoal}
         loading={confirming}
         error={confirmError}
         onConfirm={confirmCancel}
@@ -542,10 +557,14 @@ export default function GoalsPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title={deleteTarget ? `Delete “${deleteTarget.name}”?` : ""}
-        message="This goal and its history will be permanently deleted. This can't be undone."
-        confirmLabel="Delete goal"
-        cancelLabel="Keep goal"
+        title={
+          deleteTarget
+            ? t(dict.goals.deleteConfirmTitle, { name: deleteTarget.name })
+            : ""
+        }
+        message={dict.goals.deleteConfirmMessage}
+        confirmLabel={dict.goals.deleteConfirmButton}
+        cancelLabel={dict.goals.keepGoal}
         loading={confirming}
         error={confirmError}
         onConfirm={confirmDelete}
@@ -555,10 +574,14 @@ export default function GoalsPage() {
       <ConfirmDialog
         open={!!achieveTarget}
         variant="primary"
-        title={achieveTarget ? `Mark “${achieveTarget.name}” as achieved?` : ""}
-        message="This goal will be closed. You won't be able to add or withdraw money from it anymore."
-        confirmLabel="Mark as achieved"
-        cancelLabel="Not yet"
+        title={
+          achieveTarget
+            ? t(dict.goals.achieveConfirmTitle, { name: achieveTarget.name })
+            : ""
+        }
+        message={dict.goals.achieveConfirmMessage}
+        confirmLabel={dict.goals.achieveConfirmButton}
+        cancelLabel={dict.goals.notYet}
         loading={confirming}
         error={confirmError}
         onConfirm={confirmAchieve}

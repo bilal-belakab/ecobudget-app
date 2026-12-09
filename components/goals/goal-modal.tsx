@@ -6,12 +6,12 @@ import { AlertCircle, CheckCircle2, Loader2, Plus, Save, Target, X } from "lucid
 import { AnimatedModal } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
-import { createGoal, updateGoal } from "@/lib/api/goals";
+import { useLanguage } from "@/context/language-context";
 import { getErrorMessage } from "@/lib/api/client";
+import { createGoal, updateGoal } from "@/lib/api/goals";
 import { formatAmount } from "@/lib/format";
 import type { Goal } from "@/types/finance";
 
-/** The `icon` field in the DB stores the EXACT lucide-react component name. */
 const GOAL_ICONS = [
   "PiggyBank",
   "Plane",
@@ -48,6 +48,7 @@ const labelClass =
   "font-label-sm text-label-sm font-semibold uppercase tracking-wider text-on-surface";
 
 export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
+  const { dict } = useLanguage();
   const isEdit = goal !== null;
 
   const [name, setName] = useState("");
@@ -137,8 +138,8 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
 
     const next: Errors = {};
     const n = Number(amount);
-    if (!name.trim()) next.name = "Goal name is required";
-    if (!amount || Number.isNaN(n) || n <= 0) next.amount = "Please enter an amount greater than 0";
+    if (!name.trim()) next.name = dict.goals.goalNameError;
+    if (!amount || Number.isNaN(n) || n <= 0) next.amount = dict.goals.targetAmountError;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -175,15 +176,15 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
           <div className="flex items-start justify-between p-4 sm:p-space-lg pb-0">
             <div>
               <h2 className="font-headline-md text-xl sm:text-headline-md font-bold text-on-surface">
-                {isEdit ? "Edit goal" : "New goal"}
+                {isEdit ? dict.goals.modalEditTitle : dict.goals.modalNewTitle}
               </h2>
               <p className="mt-0.5 font-body-sm text-xs sm:text-body-sm text-on-surface-variant">
-                Set a savings target and track your progress over time.
+                {dict.goals.modalSubtitle}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Close dialog"
+              aria-label={dict.common.closeDialog}
               onClick={requestClose}
               disabled={saving}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container hover:text-on-surface"
@@ -202,21 +203,21 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
                 </div>
                 <div className="flex min-w-0 flex-col">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">
-                    Target projection
+                    {dict.goals.targetProjection}
                   </span>
                   <span className="truncate font-headline-sm text-headline-sm font-semibold text-on-surface">
-                    {name.trim() || "Untitled goal"}
+                    {name.trim() || dict.goals.untitledGoal}
                   </span>
                 </div>
               </div>
-              <div className="sm:shrink-0 sm:pl-space-sm sm:text-right">
+              <div className="sm:shrink-0 sm:ps-space-sm sm:text-end">
                 <span className="block font-label-sm text-label-sm uppercase tracking-wider text-outline">
-                  Amount
+                  {dict.goals.amountLabel}
                 </span>
                 <div className="flex items-baseline sm:justify-end gap-1 font-metric-tabular text-xl sm:text-metric-tabular text-primary">
                   <span>{formatAmount(amount || 0)}</span>
                   <span className="font-label-sm text-label-sm font-bold text-on-surface-variant">
-                    DZD
+                    {dict.common.currency}
                   </span>
                 </div>
               </div>
@@ -226,7 +227,7 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="goal-name" className={labelClass}>
-                  Goal name <span className="text-error">*</span>
+                  {dict.goals.goalNameLabel} <span className="text-error">*</span>
                 </label>
                 <span className="font-label-sm text-label-sm text-outline">
                   {name.length} / {NAME_MAX}
@@ -237,20 +238,20 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
                   id="goal-name"
                   type="text"
                   maxLength={NAME_MAX}
-                  placeholder="e.g. Laptop"
+                  placeholder={dict.goals.goalNamePlaceholder}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
                     if (errors.name) setErrors((er) => ({ ...er, name: undefined }));
                   }}
-                  className={`h-11 w-full rounded-lg bg-surface px-3.5 pr-10 font-body-md text-body-md text-on-surface outline-none transition-all focus:bg-surface-container-lowest ${
+                  className={`h-11 w-full rounded-lg bg-surface px-3.5 pe-10 font-body-md text-body-md text-on-surface outline-none transition-all focus:bg-surface-container-lowest ${
                     errors.name ? "bg-error-container/20 ring-2 ring-error" : "focus:ring-2 focus:ring-primary/20"
                   }`}
                 />
                 {name.trim() && !errors.name && (
-                  <CheckCircle2 className="absolute right-3 top-3 h-5 w-5 text-primary" />
+                  <CheckCircle2 className="absolute end-3 top-3 h-5 w-5 text-primary" />
                 )}
-                {errors.name && <AlertCircle className="absolute right-3 top-3 h-5 w-5 text-error" />}
+                {errors.name && <AlertCircle className="absolute end-3 top-3 h-5 w-5 text-error" />}
               </div>
               {errors.name && (
                 <p className="flex items-center gap-1.5 font-label-sm text-label-sm font-medium text-error">
@@ -263,9 +264,11 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="goal-amount" className={labelClass}>
-                  Target amount <span className="text-error">*</span>
+                  {dict.goals.targetAmountLabel} <span className="text-error">*</span>
                 </label>
-                <span className="font-label-sm text-label-sm text-outline">Algerian Dinar (DZD)</span>
+                <span className="font-label-sm text-label-sm text-outline">
+                  {dict.common.currencyFull}
+                </span>
               </div>
               <div className="relative flex items-center">
                 <input
@@ -275,12 +278,12 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
                   placeholder="0"
                   value={amount}
                   onChange={(e) => handleAmountChange(e.target.value)}
-                  className={`h-11 w-full rounded-lg bg-surface pl-3.5 pr-16 font-metric-tabular text-body-lg tabular-nums text-on-surface outline-none transition-all focus:bg-surface-container-lowest ${
+                  className={`h-11 w-full rounded-lg bg-surface ps-3.5 pe-16 font-metric-tabular text-body-lg tabular-nums text-on-surface outline-none transition-all focus:bg-surface-container-lowest ${
                     errors.amount ? "bg-error-container/20 ring-2 ring-error" : "focus:ring-2 focus:ring-primary/20"
                   }`}
                 />
-                <div className="pointer-events-none absolute right-2.5 top-2 rounded bg-surface-container-high px-2.5 py-0.5 font-label-sm text-label-sm font-bold text-on-surface-variant">
-                  DZD
+                <div className="pointer-events-none absolute end-2.5 top-2 rounded bg-surface-container-high px-2.5 py-0.5 font-label-sm text-label-sm font-bold text-on-surface-variant">
+                  {dict.common.currency}
                 </div>
               </div>
               {errors.amount && (
@@ -295,17 +298,17 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="goal-description" className={labelClass}>
-                  Description
+                  {dict.goals.descriptionLabel}
                 </label>
                 <span className="font-label-sm text-label-sm text-outline">
-                  Optional • {description.length}/{DESC_MAX}
+                  {dict.common.optional} • {description.length}/{DESC_MAX}
                 </span>
               </div>
               <input
                 id="goal-description"
                 type="text"
                 maxLength={DESC_MAX}
-                placeholder="e.g. Save money for a new laptop"
+                placeholder={dict.goals.descriptionPlaceholder}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="h-11 w-full rounded-lg bg-surface px-3.5 font-body-md text-body-md text-on-surface outline-none transition-all focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
@@ -314,7 +317,7 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
 
             {/* Icon picker */}
             <div className="flex flex-col gap-2">
-              <span className={labelClass}>Select icon</span>
+              <span className={labelClass}>{dict.goals.selectIcon}</span>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
                 {GOAL_ICONS.map((n) => {
                   const active = icon === n;
@@ -351,17 +354,17 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
 
           <div className="flex items-center justify-between gap-space-md bg-surface-container-low p-space-lg pt-space-md">
             <div className="hidden items-center gap-space-xs font-label-sm text-label-sm text-outline sm:flex">
-              <Target className="h-4 w-4" />
-              <span>Money you add is kept inside the goal</span>
+              <Target className="h-4 w-4 shrink-0" />
+              <span>{dict.goals.moneyKeptInsideNote}</span>
             </div>
-            <div className="ml-auto flex items-center justify-end gap-space-sm">
+            <div className="ms-auto flex items-center justify-end gap-space-sm">
               <button
                 type="button"
                 onClick={requestClose}
                 disabled={saving}
                 className="rounded-lg bg-surface-container-lowest px-space-lg py-2.5 font-label-lg text-label-lg text-on-surface shadow-sm transition-colors hover:bg-surface-container disabled:opacity-50"
               >
-                Cancel
+                {dict.common.cancel}
               </button>
               <button
                 type="submit"
@@ -375,7 +378,7 @@ export function GoalModal({ open, goal, onClose, onSaved }: GoalModalProps) {
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
-                <span>{isEdit ? "Save changes" : "Create goal"}</span>
+                <span>{isEdit ? dict.common.saveChanges : dict.goals.createGoal}</span>
               </button>
             </div>
           </div>

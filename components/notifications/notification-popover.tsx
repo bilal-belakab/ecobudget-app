@@ -14,6 +14,7 @@ import {
 
 import { EASE_OUT, SPRING_SNAPPY } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { useLanguage } from "@/context/language-context";
 import {
   alertMessage,
   useNotifications,
@@ -22,6 +23,7 @@ import {
 import { formatAmount } from "@/lib/format";
 
 export function NotificationPopover() {
+  const { locale, dict, t, categoryLabel } = useLanguage();
   const {
     notifications,
     unreadCount,
@@ -69,7 +71,8 @@ export function NotificationPopover() {
       {/* Bell trigger */}
       <button
         type="button"
-        title="Notifications"
+        title={dict.notifications.title}
+        aria-label={dict.notifications.title}
         onClick={() => setOpen((v) => !v)}
         className="relative flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
       >
@@ -82,7 +85,7 @@ export function NotificationPopover() {
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={SPRING_SNAPPY}
-              className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 font-label-sm text-[11px] font-bold leading-none text-on-error"
+              className="absolute -end-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 font-label-sm text-[11px] font-bold leading-none text-on-error"
             >
               {unreadCount > 9 ? "9+" : unreadCount}
             </motion.span>
@@ -98,17 +101,17 @@ export function NotificationPopover() {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: -6 }}
           transition={{ duration: 0.16, ease: EASE_OUT }}
-          className="fixed left-4 right-4 top-16 z-50 origin-top-right overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-2xl dark:border-white/10 sm:absolute sm:inset-auto sm:right-0 sm:top-12 sm:w-[380px]"
+          className="fixed start-4 end-4 top-16 z-50 origin-top-right rtl:origin-top-left overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-2xl dark:border-white/10 sm:absolute sm:inset-auto sm:end-0 sm:top-12 sm:w-[380px]"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-outline-variant/20 px-4 py-3 dark:border-white/10">
             <div className="flex items-center gap-2">
               <h3 className="font-headline-sm text-[15px] font-bold text-on-surface">
-                Notifications
+                {dict.notifications.title}
               </h3>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-error/10 px-2 py-0.5 font-label-sm text-[11px] font-bold text-error">
-                  {unreadCount} new
+                  {t(dict.notifications.newBadge, { count: unreadCount })}
                 </span>
               )}
             </div>
@@ -119,7 +122,7 @@ export function NotificationPopover() {
                 className="flex items-center gap-1 rounded-md px-2 py-1 font-label-sm text-label-sm text-primary transition-colors hover:bg-primary/10"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                Mark all read
+                {dict.notifications.markAllRead}
               </button>
             )}
           </div>
@@ -132,10 +135,10 @@ export function NotificationPopover() {
                   <Bell className="h-6 w-6 text-primary" />
                 </div>
                 <p className="font-label-lg text-label-lg font-semibold text-on-surface">
-                  All clear!
+                  {dict.notifications.allClearTitle}
                 </p>
                 <p className="max-w-[240px] font-body-sm text-body-sm text-outline">
-                  No budget alerts for this month. Keep up the good work!
+                  {dict.notifications.allClearBody}
                 </p>
               </div>
             ) : (
@@ -171,12 +174,12 @@ export function NotificationPopover() {
                         {/* Badge + category name */}
                         <div className="flex items-center gap-2">
                           <span className="truncate font-label-lg text-[13px] font-semibold text-on-surface">
-                            {n.categoryName}
+                            {categoryLabel(n.categoryName, n.categoryIsDefault)}
                           </span>
                           {n.level === "exceeded" ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-error/10 px-2 py-0.5 font-label-sm text-[11px] font-bold text-error">
                               <ShieldAlert className="h-3 w-3" />
-                              Exceeded
+                              {dict.notifications.exceededBadge}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-label-sm text-[11px] font-bold text-amber-800">
@@ -191,7 +194,7 @@ export function NotificationPopover() {
 
                         {/* Spend summary */}
                         <p className="mt-0.5 font-body-sm text-[12px] text-outline">
-                          {alertMessage(n)}
+                          {alertMessage(n, locale)}
                         </p>
 
                         {/* Progress mini-bar */}
@@ -209,7 +212,7 @@ export function NotificationPopover() {
                         {/* Spend / Limit text */}
                         <div className="mt-1 flex items-center justify-between">
                           <span className="font-metric-tabular text-[11px] tabular-nums text-outline">
-                            {formatAmount(n.spent)} / {formatAmount(n.limit)} DZD
+                            {formatAmount(n.spent)} / {formatAmount(n.limit)} {dict.common.currency}
                           </span>
                         </div>
 
@@ -221,23 +224,24 @@ export function NotificationPopover() {
                             className="flex items-center gap-1 rounded-md bg-surface-container px-2.5 py-1 font-label-sm text-[11px] font-medium text-on-surface transition-colors hover:bg-surface-container-high"
                           >
                             <ExternalLink className="h-3 w-3" />
-                            View Transactions
+                            {dict.notifications.viewTransactions}
                           </button>
                           <button
                             type="button"
                             onClick={() => dismiss(n.id)}
                             className="flex items-center gap-1 rounded-md px-2 py-1 font-label-sm text-[11px] text-outline transition-colors hover:bg-surface-container hover:text-on-surface"
                           >
-                            Dismiss
+                            {dict.common.dismiss}
                           </button>
                         </div>
                       </div>
 
-                      {/* Close / dismiss (top right) */}
+                      {/* Close / dismiss */}
                       <button
                         type="button"
+                        aria-label={dict.common.dismiss}
                         onClick={() => dismiss(n.id)}
-                        className="absolute right-3 top-3 hidden h-6 w-6 items-center justify-center rounded-md text-outline transition-colors hover:bg-surface-container hover:text-on-surface group-hover:flex"
+                        className="absolute end-3 top-3 hidden h-6 w-6 items-center justify-center rounded-md text-outline transition-colors hover:bg-surface-container hover:text-on-surface group-hover:flex"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

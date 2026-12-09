@@ -5,9 +5,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { Loader2, RotateCcw, Trash2, X } from "lucide-react";
 
 import { EASE_OUT } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 import { useUndo } from "@/context/undo-context";
 
 export function UndoToast() {
+  const { dict } = useLanguage();
   const { activeUndo, undoing, triggerUndo, dismissUndo } = useUndo();
   const [progress, setProgress] = useState(100);
 
@@ -44,7 +46,7 @@ export function UndoToast() {
           className="fixed bottom-4 sm:bottom-6 left-1/2 z-[100] -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-auto max-w-md"
         >
           <div className="relative flex w-full sm:min-w-[340px] max-w-md items-center justify-between gap-3 overflow-hidden rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white shadow-2xl dark:border-white/15 dark:bg-zinc-900">
-            <div className="flex items-center gap-2.5 min-w-0 pr-2">
+            <div className="flex items-center gap-2.5 min-w-0 pe-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-300">
                 <Trash2 className="h-4 w-4" />
               </div>
@@ -65,13 +67,13 @@ export function UndoToast() {
                 ) : (
                   <RotateCcw className="h-3.5 w-3.5" />
                 )}
-                <span>Undo</span>
+                <span>{dict.common.undo}</span>
               </button>
               <button
                 type="button"
                 onClick={dismissUndo}
                 disabled={undoing}
-                aria-label="Dismiss undo notification"
+                aria-label={dict.common.dismissUndo}
                 className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />

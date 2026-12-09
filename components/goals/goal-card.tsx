@@ -20,12 +20,13 @@ import {
 
 import { AnimatedProgressBar, EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { useLanguage } from "@/context/language-context";
 import { formatAmount, formatShortDate } from "@/lib/format";
 import type { Goal } from "@/types/finance";
 
 type MenuItem = { label: string; icon: LucideIcon; onClick: () => void; danger?: boolean };
 
-function GoalMenu({ items }: { items: MenuItem[] }) {
+function GoalMenu({ items, title }: { items: MenuItem[]; title: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -47,7 +48,8 @@ function GoalMenu({ items }: { items: MenuItem[] }) {
     <div ref={ref} className="relative">
       <button
         type="button"
-        title="Options"
+        title={title}
+        aria-label={title}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -63,7 +65,7 @@ function GoalMenu({ items }: { items: MenuItem[] }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.14, ease: EASE_OUT }}
-            className="absolute right-0 top-full z-20 mt-1 w-40 origin-top-right rounded-lg border border-outline-variant/30 dark:border-white/10 bg-surface-container-lowest py-1 shadow-md"
+            className="absolute end-0 top-full z-20 mt-1 w-44 origin-top-right rtl:origin-top-left rounded-lg border border-outline-variant/30 dark:border-white/10 bg-surface-container-lowest py-1 shadow-md"
           >
             {items.map(({ label, icon: Icon, onClick, danger }) => (
               <button
@@ -74,13 +76,13 @@ function GoalMenu({ items }: { items: MenuItem[] }) {
                   setOpen(false);
                   onClick();
                 }}
-                className={`flex w-full items-center gap-space-xs px-space-sm py-1.5 text-left font-label-sm text-label-sm transition-colors ${
+                className={`flex w-full items-center gap-space-xs px-space-sm py-1.5 text-start font-label-sm text-label-sm transition-colors ${
                   danger
                     ? "text-error hover:bg-error-container"
                     : "text-on-surface hover:bg-surface-container"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 shrink-0" />
                 <span>{label}</span>
               </button>
             ))}
@@ -116,6 +118,7 @@ export function GoalCard({
   onReactivate,
   onDelete,
 }: GoalCardProps) {
+  const { locale, dict, t } = useLanguage();
   const current = Number(goal.current_amount);
   const target = Number(goal.target_amount);
   const pctRaw = target > 0 ? (current / target) * 100 : 0;
@@ -130,20 +133,20 @@ export function GoalCard({
 
   const menu: MenuItem[] = [];
   if (status === "in_progress" || completed) {
-    menu.push({ label: "Edit goal", icon: Pencil, onClick: () => onEdit(goal) });
+    menu.push({ label: dict.goals.editGoal, icon: Pencil, onClick: () => onEdit(goal) });
   }
-  menu.push({ label: "View history", icon: HistoryIcon, onClick: () => onHistory(goal) });
+  menu.push({ label: dict.goals.viewHistory, icon: HistoryIcon, onClick: () => onHistory(goal) });
   if (status === "in_progress" || completed) {
-    menu.push({ label: "Cancel goal", icon: XCircle, onClick: () => onCancel(goal), danger: true });
+    menu.push({ label: dict.goals.cancelGoal, icon: XCircle, onClick: () => onCancel(goal), danger: true });
   }
-  menu.push({ label: "Delete goal", icon: Trash2, onClick: () => onDelete(goal), danger: true });
+  menu.push({ label: dict.goals.deleteGoal, icon: Trash2, onClick: () => onDelete(goal), danger: true });
 
   const badge = (() => {
     if (achieved) {
       return (
         <span className="flex items-center gap-1 rounded-full bg-primary px-space-xs py-0.5 font-label-sm text-label-sm font-bold text-on-primary">
           <Trophy className="h-3.5 w-3.5" />
-          Achieved
+          {dict.goals.statusAchieved}
         </span>
       );
     }
@@ -151,21 +154,21 @@ export function GoalCard({
       return (
         <span className="flex items-center gap-1 rounded-full bg-secondary-container px-space-xs py-0.5 font-label-sm text-label-sm font-bold text-on-secondary-container">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          Completed
+          {dict.goals.statusCompleted}
         </span>
       );
     }
     if (canceled) {
       return (
         <span className="rounded-full bg-surface-container px-space-xs py-0.5 font-label-sm text-label-sm font-semibold text-outline">
-          Canceled
+          {dict.goals.statusCanceled}
         </span>
       );
     }
     return (
       <span className="flex items-center gap-1 rounded-full bg-secondary-container px-space-xs py-0.5 font-label-sm text-label-sm font-semibold text-on-secondary-container">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-        In progress
+        {dict.goals.statusInProgress}
       </span>
     );
   })();
@@ -214,7 +217,7 @@ export function GoalCard({
           </div>
           <div className="flex shrink-0 items-center gap-space-xs">
             {badge}
-            <GoalMenu items={menu} />
+            <GoalMenu items={menu} title={dict.goals.optionsTitle} />
           </div>
         </div>
 
@@ -229,12 +232,14 @@ export function GoalCard({
               >
                 {formatAmount(current)}
               </span>
-              <span className="ml-1 font-label-lg text-label-lg font-semibold text-outline">DZD</span>
+              <span className="ms-1 font-label-lg text-label-lg font-semibold text-outline">
+                {dict.common.currency}
+              </span>
             </div>
             <div className="font-label-md text-label-md text-outline">
-              Target:{" "}
+              {dict.goals.targetPrefix}{" "}
               <span className={canceled ? "" : "font-semibold text-on-surface"}>
-                {formatAmount(target)} DZD
+                {formatAmount(target)} {dict.common.currency}
               </span>
             </div>
           </div>
@@ -254,7 +259,12 @@ export function GoalCard({
               {pct}%
             </span>
             <span className="font-label-sm text-label-sm text-outline">
-              {reached ? "Target reached" : `Remaining: ${formatAmount(remaining)} DZD`}
+              {reached
+                ? dict.goals.targetReached
+                : t(dict.goals.remainingPrefix, {
+                    amount: formatAmount(remaining),
+                    currency: dict.common.currency,
+                  })}
             </span>
           </div>
         </div>
@@ -263,19 +273,23 @@ export function GoalCard({
         {achieved && (
           <div className="mt-space-md flex items-center gap-space-xs rounded bg-secondary-container/50 p-space-xs px-space-sm font-body-sm text-body-sm text-on-secondary-container">
             <Trophy className="h-4 w-4 shrink-0 text-primary" />
-            <span>Achieved on {formatShortDate(goal.updated_at)}</span>
+            <span>
+              {t(dict.goals.achievedOn, { date: formatShortDate(goal.updated_at, locale) })}
+            </span>
           </div>
         )}
         {canceled && (
           <div className="mt-space-md flex items-center gap-space-xs rounded bg-surface-container p-space-xs px-space-sm font-body-sm text-body-sm text-on-surface-variant">
             <Info className="h-4 w-4 shrink-0 text-outline" />
-            <span>Funds returned to your balance on {formatShortDate(goal.updated_at)}</span>
+            <span>
+              {t(dict.goals.fundsReturnedOn, { date: formatShortDate(goal.updated_at, locale) })}
+            </span>
           </div>
         )}
         {completed && (
           <div className="mt-space-md flex items-center gap-space-xs rounded bg-secondary-container/50 p-space-xs px-space-sm font-body-sm text-body-sm text-on-secondary-container">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-            <span>You reached your target. Ready to mark it as achieved?</span>
+            <span>{dict.goals.readyToAchieveNote}</span>
           </div>
         )}
       </div>
@@ -290,7 +304,7 @@ export function GoalCard({
               className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-primary px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container"
             >
               <Plus className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-              <span>Add money</span>
+              <span>{dict.goals.addMoney}</span>
             </button>
             <button
               type="button"
@@ -299,7 +313,7 @@ export function GoalCard({
               className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-surface-container px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ArrowDown className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-              <span>Withdraw</span>
+              <span>{dict.goals.withdraw}</span>
             </button>
           </div>
         )}
@@ -312,7 +326,7 @@ export function GoalCard({
               className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-primary px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-primary transition-colors hover:bg-primary-container"
             >
               <Trophy className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-              <span>Mark as achieved</span>
+              <span>{dict.goals.markAsAchieved}</span>
             </button>
             <button
               type="button"
@@ -320,7 +334,7 @@ export function GoalCard({
               className="flex h-10 flex-1 items-center justify-center gap-1 sm:gap-space-xs rounded-lg bg-surface-container px-2 font-label-md sm:font-label-lg text-xs sm:text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high"
             >
               <ArrowDown className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-              <span>Withdraw</span>
+              <span>{dict.goals.withdraw}</span>
             </button>
           </div>
         )}
@@ -332,7 +346,7 @@ export function GoalCard({
             className="flex h-10 w-full items-center justify-center gap-space-xs rounded-lg bg-surface-container font-label-lg text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high"
           >
             <HistoryIcon className="h-5 w-5" />
-            <span>View history</span>
+            <span>{dict.goals.viewHistory}</span>
           </button>
         )}
 
@@ -344,7 +358,7 @@ export function GoalCard({
             className="flex h-10 w-full items-center justify-center gap-space-xs rounded-lg bg-surface-container font-label-lg text-label-lg font-semibold text-on-surface transition-colors hover:bg-surface-container-high disabled:cursor-wait disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <RotateCcw className="h-5 w-5" />}
-            <span>Reactivate goal</span>
+            <span>{dict.goals.reactivateGoal}</span>
           </button>
         )}
       </div>

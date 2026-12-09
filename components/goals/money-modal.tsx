@@ -6,8 +6,9 @@ import { AlertCircle, ArrowDown, Loader2, Plus, X } from "lucide-react";
 import { AnimatedModal } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
-import { depositToGoal, withdrawFromGoal } from "@/lib/api/goals";
+import { useLanguage } from "@/context/language-context";
 import { getErrorMessage } from "@/lib/api/client";
+import { depositToGoal, withdrawFromGoal } from "@/lib/api/goals";
 import { formatAmount } from "@/lib/format";
 import type { Goal } from "@/types/finance";
 
@@ -25,6 +26,7 @@ type MoneyModalProps = {
 };
 
 export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalProps) {
+  const { dict, t } = useLanguage();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +87,6 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
 
   const exceedsSaved = !isDeposit && n > current;
 
-  // progress preview
   const after = isDeposit ? Math.min(target, current + n) : Math.max(0, current - n);
   const basePct = target > 0 ? (Math.min(current, after) / target) * 100 : 0;
   const deltaPct = target > 0 ? (Math.abs(after - current) / target) * 100 : 0;
@@ -108,11 +109,16 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
     if (!goal) return;
 
     if (!amount || Number.isNaN(n) || n <= 0) {
-      setError("Please enter an amount greater than 0");
+      setError(dict.goals.amountPositiveError);
       return;
     }
     if (exceedsSaved) {
-      setError(`You can only withdraw up to ${formatAmount(current)} DZD from this goal.`);
+      setError(
+        t(dict.goals.withdrawExceedsError, {
+          amount: formatAmount(current),
+          currency: dict.common.currency,
+        })
+      );
       return;
     }
 
@@ -138,7 +144,10 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
   const errorText =
     error ??
     (exceedsSaved
-      ? `You can only withdraw up to ${formatAmount(current)} DZD from this goal.`
+      ? t(dict.goals.withdrawExceedsError, {
+          amount: formatAmount(current),
+          currency: dict.common.currency,
+        })
       : null);
 
   return (
@@ -150,17 +159,20 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
       >
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-space-lg pb-space-md pt-4 sm:pt-space-lg">
-            <div className="flex items-center gap-space-sm min-w-0 pr-2">
+            <div className="flex items-center gap-space-sm min-w-0 pe-2">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
                 {isDeposit ? <Plus className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
               </div>
               <h2 className="font-headline-md text-xl sm:text-headline-md font-bold tracking-tight text-on-surface truncate">
-                {isDeposit ? "Add money to" : "Withdraw from"} {activeGoal?.name}
+                {t(
+                  isDeposit ? dict.goals.moneyAddTitle : dict.goals.moneyWithdrawTitle,
+                  { name: activeGoal?.name ?? "" }
+                )}
               </h2>
             </div>
             <button
               type="button"
-              aria-label="Close dialog"
+              aria-label={dict.common.closeDialog}
               onClick={requestClose}
               disabled={saving}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
@@ -183,21 +195,24 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                       {activeGoal?.name}
                     </span>
                     <span className="font-label-sm text-label-sm text-outline">
-                      Target: {formatAmount(target)} DZD
+                      {dict.goals.targetPrefix} {formatAmount(target)} {dict.common.currency}
                     </span>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <div className="flex items-baseline justify-end gap-1">
                     <span className="font-metric-tabular text-body-lg font-bold tabular-nums text-on-surface">
                       {formatAmount(after)}
                     </span>
                     <span className="font-label-sm text-label-sm text-outline">
-                      / {formatAmount(target)} DZD
+                      / {formatAmount(target)} {dict.common.currency}
                     </span>
                   </div>
                   <span className="font-label-sm text-label-sm font-medium text-secondary">
-                    Remaining: {formatAmount(Math.max(0, target - after))} DZD
+                    {t(dict.goals.remainingPrefix, {
+                      amount: formatAmount(Math.max(0, target - after)),
+                      currency: dict.common.currency,
+                    })}
                   </span>
                 </div>
               </div>
@@ -205,7 +220,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
               <div className="mt-1 w-full">
                 <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-container">
                   <div
-                    className="h-full rounded-l-full bg-primary transition-all duration-300"
+                    className="h-full rounded-s-full bg-primary transition-all duration-300"
                     style={{ width: `${Math.min(100, basePct)}%` }}
                   />
                   <div
@@ -219,7 +234,9 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                   <div className="flex items-center gap-1.5 text-on-surface-variant">
                     <span className="h-2 w-2 rounded-full bg-primary" />
                     <span>
-                      Current: {target > 0 ? ((current / target) * 100).toFixed(1) : "0.0"}%
+                      {t(dict.goals.currentPct, {
+                        pct: target > 0 ? ((current / target) * 100).toFixed(1) : "0.0",
+                      })}
                     </span>
                   </div>
                   <div
@@ -233,8 +250,12 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                       }`}
                     />
                     <span>
-                      After: {afterPct.toFixed(1)}% ({isDeposit ? "+" : "-"}
-                      {formatAmount(Math.abs(after - current))} DZD)
+                      {t(dict.goals.afterPct, { pct: afterPct.toFixed(1) })} (
+                      <span dir="ltr">
+                        {isDeposit ? "+" : "-"}
+                        {formatAmount(Math.abs(after - current))} {dict.common.currency}
+                      </span>
+                      )
                     </span>
                   </div>
                 </div>
@@ -243,23 +264,27 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
 
             {/* Amount */}
             <div className="flex flex-col gap-space-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="goal-money-amount"
                   className="font-label-lg text-label-lg font-semibold text-on-surface"
                 >
-                  {isDeposit ? "Deposit amount" : "Withdrawal amount"}
+                  {isDeposit ? dict.goals.depositAmountLabel : dict.goals.withdrawalAmountLabel}
                 </label>
                 <span className="font-label-sm text-label-sm text-outline">
                   {isDeposit ? (
                     <>
-                      Remaining to target:{" "}
-                      <strong className="text-on-surface">{formatAmount(remaining)} DZD</strong>
+                      {dict.goals.remainingToTarget}{" "}
+                      <strong className="text-on-surface">
+                        {formatAmount(remaining)} {dict.common.currency}
+                      </strong>
                     </>
                   ) : (
                     <>
-                      Saved in this goal:{" "}
-                      <strong className="text-on-surface">{formatAmount(current)} DZD</strong>
+                      {dict.goals.savedInGoal}{" "}
+                      <strong className="text-on-surface">
+                        {formatAmount(current)} {dict.common.currency}
+                      </strong>
                     </>
                   )}
                 </span>
@@ -284,9 +309,9 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                     hasError ? "text-error" : "text-on-surface"
                   }`}
                 />
-                <div className="pointer-events-none flex items-center gap-2 pr-space-md">
+                <div className="pointer-events-none flex items-center gap-2 pe-space-md">
                   <span className="rounded bg-surface-container-high px-2.5 py-1 font-label-md text-label-md font-bold text-on-surface-variant">
-                    DZD
+                    {dict.common.currency}
                   </span>
                 </div>
               </div>
@@ -306,7 +331,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                     onClick={() => handleAmountChange(String(p))}
                     className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm font-medium text-on-surface-variant transition-colors hover:bg-secondary-container hover:text-on-secondary-container"
                   >
-                    {formatAmount(p)} DZD
+                    {formatAmount(p)} {dict.common.currency}
                   </button>
                 ))}
                 {isDeposit ? (
@@ -316,7 +341,10 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                       onClick={() => handleAmountChange(String(remaining))}
                       className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm font-medium text-on-surface-variant transition-colors hover:bg-secondary-container hover:text-on-secondary-container"
                     >
-                      Entire remaining ({formatAmount(remaining)} DZD)
+                      {t(dict.goals.entireRemaining, {
+                        amount: formatAmount(remaining),
+                        currency: dict.common.currency,
+                      })}
                     </button>
                   )
                 ) : (
@@ -325,15 +353,16 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                     onClick={() => handleAmountChange(String(current))}
                     className="rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm font-semibold text-on-surface-variant transition-colors hover:bg-secondary-container hover:text-on-secondary-container"
                   >
-                    Entire saved ({formatAmount(current)} DZD)
+                    {t(dict.goals.entireSaved, {
+                      amount: formatAmount(current),
+                      currency: dict.common.currency,
+                    })}
                   </button>
                 )}
               </div>
 
               <p className="mt-space-xs font-body-sm text-body-sm text-on-surface-variant">
-                {isDeposit
-                  ? "This money is taken from your available balance and kept inside the goal."
-                  : "This money returns to your available balance immediately."}
+                {isDeposit ? dict.goals.depositNote : dict.goals.withdrawNote}
               </p>
             </div>
 
@@ -344,17 +373,21 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
                   htmlFor="goal-money-note"
                   className="font-label-lg text-label-lg font-semibold text-on-surface"
                 >
-                  Note
+                  {dict.goals.noteLabel}
                 </label>
                 <span className="font-label-sm text-label-sm text-outline">
-                  Optional • {note.length}/{NOTE_MAX}
+                  {dict.common.optional} • {note.length}/{NOTE_MAX}
                 </span>
               </div>
               <input
                 id="goal-money-note"
                 type="text"
                 maxLength={NOTE_MAX}
-                placeholder={isDeposit ? "e.g. Monthly savings" : "e.g. Emergency expense"}
+                placeholder={
+                  isDeposit
+                    ? dict.goals.noteDepositPlaceholder
+                    : dict.goals.noteWithdrawPlaceholder
+                }
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 className="h-11 w-full rounded-lg bg-surface-container-low px-space-md font-body-md text-body-md text-on-surface outline-none transition-all placeholder:text-outline/70 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
@@ -376,7 +409,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
               disabled={saving}
               className="w-full sm:w-auto rounded-lg bg-surface-container-lowest px-space-lg py-2.5 font-label-lg text-label-lg font-semibold text-on-surface shadow-sm transition-colors hover:bg-surface-container-high disabled:opacity-50 text-center"
             >
-              Cancel
+              {dict.common.cancel}
             </button>
             <button
               type="submit"
@@ -390,7 +423,7 @@ export function MoneyModal({ open, mode, goal, onClose, onSaved }: MoneyModalPro
               ) : (
                 <ArrowDown className="h-4 w-4" />
               )}
-              <span>{isDeposit ? "Add money" : "Withdraw funds"}</span>
+              <span>{isDeposit ? dict.goals.addMoney : dict.goals.withdrawFunds}</span>
             </button>
           </div>
         </form>

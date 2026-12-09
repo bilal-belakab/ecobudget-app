@@ -6,9 +6,11 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, Moon, Sun } from "lucide-react";
 
-import { getUser } from "@/lib/auth";
-import { useTheme } from "@/components/theme-provider";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NotificationPopover } from "@/components/notifications/notification-popover";
+import { useTheme } from "@/components/theme-provider";
+import { useLanguage } from "@/context/language-context";
+import { getUser } from "@/lib/auth";
 
 type TopbarProps = {
   collapsed: boolean;
@@ -18,6 +20,7 @@ type TopbarProps = {
 export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
   const [name, setName] = useState("");
   const { theme, toggleTheme, mounted } = useTheme();
+  const { dict } = useLanguage();
 
   useEffect(() => {
     setName(getUser()?.full_name ?? "");
@@ -25,8 +28,8 @@ export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
 
   return (
     <header
-      className={`fixed right-0 top-0 z-40 flex h-16 lg:h-20 items-center justify-between bg-surface/80 dark:bg-black/80 px-4 sm:px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:border-b dark:border-white/10 backdrop-blur-xl transition-[left] duration-200 left-0 ${
-        collapsed ? "lg:left-20" : "lg:left-64"
+      className={`fixed end-0 top-0 z-40 flex h-16 lg:h-20 items-center justify-between bg-surface/80 dark:bg-black/80 px-4 sm:px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)] dark:border-b dark:border-white/10 backdrop-blur-xl transition-[left,right] duration-200 start-0 ${
+        collapsed ? "lg:start-20" : "lg:start-64"
       }`}
     >
       {/* Mobile brand & hamburger */}
@@ -34,7 +37,7 @@ export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
         <button
           type="button"
           onClick={onMobileMenuToggle}
-          aria-label="Open navigation menu"
+          aria-label={dict.nav.openMenu}
           className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
         >
           <Menu className="h-5 w-5" />
@@ -42,14 +45,14 @@ export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
         <Link href="/dashboard" className="flex items-center gap-2">
           <Image
             src="/icon.png"
-            alt="EcoBudget Logo"
+            alt={dict.common.appName}
             width={28}
             height={28}
             priority
             className="h-7 w-7 rounded-lg object-contain"
           />
           <span className="font-headline-sm text-lg font-bold tracking-tight text-on-surface">
-            EcoBudget
+            {dict.common.appName}
           </span>
         </Link>
       </div>
@@ -57,11 +60,14 @@ export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
       {/* Desktop spacer to keep right controls aligned */}
       <div className="hidden lg:block" />
 
-      {/* Right controls */}
-      <div className="flex items-center gap-2 sm:gap-space-md">
+      {/* End controls */}
+      <div className="flex items-center gap-1.5 sm:gap-space-sm">
+        <LanguageSwitcher />
+
         <button
           type="button"
-          title="Toggle theme"
+          title={dict.nav.toggleTheme}
+          aria-label={dict.nav.toggleTheme}
           onClick={toggleTheme}
           className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface active:scale-95"
         >
@@ -94,7 +100,7 @@ export function Topbar({ collapsed, onMobileMenuToggle }: TopbarProps) {
 
         <NotificationPopover />
 
-        <div className="flex items-center gap-2 pl-1 sm:gap-space-sm sm:pl-space-xs">
+        <div className="flex items-center gap-2 ps-1 sm:gap-space-sm sm:ps-space-xs">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-container text-label-lg font-bold text-on-secondary-container">
             {name.charAt(0).toUpperCase()}
           </div>

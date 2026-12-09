@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { AlertCircle, Check, Loader2, Wallet } from "lucide-react";
 
 import { AnimatedModal } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 import { getErrorMessage } from "@/lib/api/client";
 import { updateCurrentUser } from "@/lib/api/users";
 import { getToken, saveSession } from "@/lib/auth";
+import { formatAmount } from "@/lib/format";
 
 const PRESETS = ["10000", "25000", "50000", "100000"];
 
@@ -21,13 +23,13 @@ export function InitialBalanceDialog({
   onSuccess,
   onClose,
 }: InitialBalanceDialogProps) {
+  const { dict } = useLanguage();
   const [open, setOpen] = useState(initialOpen);
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  // Sync internal open state with initialOpen prop when it changes
   useEffect(() => {
     setOpen(initialOpen);
   }, [initialOpen]);
@@ -82,7 +84,7 @@ export function InitialBalanceDialog({
     const trimmed = amount.trim();
 
     if (!trimmed || isNaN(Number(trimmed)) || Number(trimmed) < 0) {
-      setValidationError("Please enter a valid amount (0 or more) or click Skip.");
+      setValidationError(dict.dashboard.initialBalanceInvalid);
       return;
     }
 
@@ -91,7 +93,6 @@ export function InitialBalanceDialog({
     setValidationError(null);
 
     try {
-      // Send only initial_balance in the format { "initial_balance": "52725" }
       const updatedUser = await updateCurrentUser({
         initial_balance: trimmed,
       });
@@ -110,10 +111,7 @@ export function InitialBalanceDialog({
       onSuccess?.();
     } catch (err) {
       setApiError(
-        getErrorMessage(
-          err,
-          "Failed to set initial balance. Please try again or skip."
-        )
+        getErrorMessage(err, dict.dashboard.initialBalanceFailed)
       );
     } finally {
       setLoading(false);
@@ -137,7 +135,7 @@ export function InitialBalanceDialog({
             id="onboarding-dialog-title"
             className="text-xl font-bold tracking-tight text-on-surface"
           >
-            Set your starting balance
+            {dict.dashboard.onboardingTitle}
           </h2>
         </div>
 
@@ -145,9 +143,7 @@ export function InitialBalanceDialog({
         <form onSubmit={handleSubmit} noValidate>
           <div className="flex flex-col gap-4 px-6 py-4">
             <p className="text-sm text-outline">
-              Enter your current account balance to start tracking your cashflow,
-              savings, and monthly budget accurately. You can change this anytime
-              later in Settings.
+              {dict.dashboard.onboardingSubtitle}
             </p>
 
             {/* Input field */}
@@ -156,7 +152,7 @@ export function InitialBalanceDialog({
                 htmlFor="initial-balance-input"
                 className="text-xs font-semibold uppercase tracking-wider text-outline"
               >
-                Initial balance
+                {dict.dashboard.initialBalanceLabel}
               </label>
               <div className="relative flex items-center">
                 <input
@@ -168,10 +164,10 @@ export function InitialBalanceDialog({
                   placeholder="0"
                   autoFocus
                   disabled={loading}
-                  className="h-12 w-full rounded-xl bg-surface-container-low pl-4 pr-16 font-metric-tabular text-xl font-bold text-on-surface outline-none transition-all placeholder:text-outline/40 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
+                  className="h-12 w-full rounded-xl bg-surface-container-low ps-4 pe-16 font-metric-tabular text-xl font-bold text-on-surface outline-none transition-all placeholder:text-outline/40 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
                 />
-                <span className="pointer-events-none absolute right-4 text-sm font-bold text-outline">
-                  DZD
+                <span className="pointer-events-none absolute end-4 text-sm font-bold text-outline">
+                  {dict.common.currency}
                 </span>
               </div>
 
@@ -184,7 +180,9 @@ export function InitialBalanceDialog({
 
             {/* Quick presets */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-outline">Quick suggestions:</span>
+              <span className="text-xs font-medium text-outline">
+                {dict.dashboard.quickSuggestions}
+              </span>
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((p) => {
                   const selected = amount === p;
@@ -201,7 +199,9 @@ export function InitialBalanceDialog({
                       }`}
                     >
                       {selected && <Check className="h-3 w-3" />}
-                      <span>{Number(p).toLocaleString()} DZD</span>
+                      <span>
+                        {formatAmount(p)} {dict.common.currency}
+                      </span>
                     </button>
                   );
                 })}
@@ -228,7 +228,7 @@ export function InitialBalanceDialog({
               disabled={loading}
               className="w-full sm:w-auto rounded-xl bg-surface-container-lowest px-5 py-2.5 text-sm font-semibold text-on-surface shadow-sm transition-colors hover:bg-surface-container-high disabled:opacity-50 text-center"
             >
-              Skip for now
+              {dict.dashboard.skipForNow}
             </button>
             <button
               type="submit"
@@ -238,10 +238,10 @@ export function InitialBalanceDialog({
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Saving...</span>
+                  <span>{dict.common.saving}</span>
                 </>
               ) : (
-                <span>Save balance</span>
+                <span>{dict.dashboard.saveBalance}</span>
               )}
             </button>
           </div>

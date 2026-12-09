@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 
 import { AnimatedProgressBar, EASE_OUT } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
+import { useLanguage } from "@/context/language-context";
 import { currentMonth, formatAmount } from "@/lib/format";
 import type { Budget } from "@/types/finance";
 
@@ -48,13 +49,15 @@ type BudgetCardProps = {
 };
 
 export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }: BudgetCardProps) {
+  const { dict, t, categoryLabel } = useLanguage();
   const pct = Math.round(budget.percentage);
   const width = Math.max(0, Math.min(100, budget.percentage));
-  // A full budget (100%) is shown as red, not only once it is exceeded
   const isFull = budget.remaining <= 0 || budget.percentage >= 100;
   const isPastMonth = month < currentMonth();
   const isFutureMonth = month > currentMonth();
   const s = STYLES[isFull ? "exceeded" : status];
+
+  const catName = categoryLabel(budget.category.name, budget.category.is_default);
 
   return (
     <motion.div
@@ -76,21 +79,26 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-space-xs">
               <h3 className="truncate font-headline-sm text-headline-sm font-bold text-on-surface">
-                {budget.category.name}
+                {catName}
               </h3>
               <span
                 className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-label-sm text-label-sm ${s.badge}`}
               >
-                {pct}%{status === "exceeded" ? " Exceeded" : ""}
+                {status === "exceeded"
+                  ? t(dict.budgets.exceededBadge, { pct })
+                  : `${pct}%`}
               </span>
               {!budget.alert_enabled && (
-                <span title="Alerts are off for this budget" className="text-outline">
+                <span title={dict.budgets.alertsOffTitle} className="text-outline">
                   <BellOff className="h-4 w-4" />
                 </span>
               )}
             </div>
             <span className="mt-0.5 block font-body-sm text-body-sm text-outline">
-              Monthly limit {formatAmount(budget.monthly_limit)} DZD
+              {t(dict.budgets.monthlyLimit, {
+                amount: formatAmount(budget.monthly_limit),
+                currency: dict.common.currency,
+              })}
             </span>
           </div>
         </div>
@@ -99,15 +107,21 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
         <div className="max-w-xl flex-1">
           <div className="mb-1 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-space-sm">
             <span className={`font-body-sm text-body-sm ${s.spent}`}>
-              {formatAmount(budget.spent)} DZD{" "}
+              {formatAmount(budget.spent)} {dict.common.currency}{" "}
               <span className="font-normal text-outline">
-                / {formatAmount(budget.monthly_limit)} DZD
+                / {formatAmount(budget.monthly_limit)} {dict.common.currency}
               </span>
             </span>
             <span className={`font-label-sm text-label-sm ${s.remaining}`}>
               {budget.remaining < 0
-                ? `Over by ${formatAmount(budget.remaining)} DZD`
-                : `Remaining: ${formatAmount(budget.remaining)} DZD`}
+                ? t(dict.budgets.overBy, {
+                    amount: formatAmount(budget.remaining),
+                    currency: dict.common.currency,
+                  })
+                : t(dict.budgets.remainingAmount, {
+                    amount: formatAmount(budget.remaining),
+                    currency: dict.common.currency,
+                  })}
             </span>
           </div>
           <AnimatedProgressBar
@@ -119,14 +133,13 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
 
         {/* Actions */}
         <div className="flex shrink-0 items-center justify-end gap-space-xs">
-          {/* View Transactions link (hidden for future months) */}
           {!isFutureMonth && (
             <Link
               href={`/transactions?category=${budget.category.id}&month=${month}`}
-              title="View transactions for this category"
+              title={dict.budgets.viewTransactionsTitle}
               className="flex h-8 items-center gap-1.5 rounded-lg px-space-sm font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
             >
-              <span className="hidden sm:inline">View Transactions</span>
+              <span className="hidden sm:inline">{dict.budgets.viewTransactions}</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -135,7 +148,8 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
             <>
               <button
                 type="button"
-                title="Edit"
+                title={dict.common.edit}
+                aria-label={dict.common.edit}
                 onClick={() => onEdit(budget)}
                 disabled={editing}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
@@ -144,7 +158,8 @@ export function BudgetCard({ budget, status, onEdit, onDelete, editing, month }:
               </button>
               <button
                 type="button"
-                title="Delete"
+                title={dict.common.delete}
+                aria-label={dict.common.delete}
                 onClick={() => onDelete(budget)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
               >

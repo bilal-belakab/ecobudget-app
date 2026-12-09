@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { AnimatedModal } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 
 interface DiscardChangesDialogProps {
   open: boolean;
@@ -16,6 +17,8 @@ export function DiscardChangesDialog({
   onKeepEditing,
   onDiscard,
 }: DiscardChangesDialogProps) {
+  const { dict } = useLanguage();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -45,10 +48,10 @@ export function DiscardChangesDialog({
           </div>
           <div className="min-w-0 flex-1">
             <h3 id="discard-title" className="font-headline-sm text-lg sm:text-headline-sm font-bold text-on-surface">
-              Discard unsaved changes?
+              {dict.common.discardTitle}
             </h3>
             <p id="discard-desc" className="mt-1.5 font-body-sm text-xs sm:text-body-sm text-outline leading-relaxed">
-              You have unsaved changes. If you leave now, your modifications will not be saved.
+              {dict.common.discardDescription}
             </p>
           </div>
         </div>
@@ -59,14 +62,14 @@ export function DiscardChangesDialog({
             onClick={onKeepEditing}
             className="w-full sm:w-auto text-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg font-medium text-on-surface transition-colors hover:bg-surface-container-high"
           >
-            Keep editing
+            {dict.common.keepEditing}
           </button>
           <button
             type="button"
             onClick={onDiscard}
             className="w-full sm:w-auto text-center justify-center rounded-lg bg-error px-4 py-2.5 font-label-lg text-label-lg font-semibold text-on-error shadow-sm transition-opacity hover:opacity-90 active:scale-95"
           >
-            Discard changes
+            {dict.common.discardChanges}
           </button>
         </div>
     </AnimatedModal>

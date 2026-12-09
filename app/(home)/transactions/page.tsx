@@ -30,16 +30,17 @@ import {
   type SortDir,
   type SortKey,
 } from "@/components/transactions/transactions-table";
-import { getErrorMessage } from "@/lib/api/client";
+import { useLanguage } from "@/context/language-context";
+import { useUndo } from "@/context/undo-context";
 import { getCategories } from "@/lib/api/categories";
-import { getUser } from "@/lib/auth";
+import { getErrorMessage } from "@/lib/api/client";
 import {
   createTransaction,
   deleteTransaction,
   getTransactionById,
   getTransactionSummary,
 } from "@/lib/api/transactions";
-import { useUndo } from "@/context/undo-context";
+import { getUser } from "@/lib/auth";
 import { currentMonth, formatAmount, monthLabel, shiftMonth } from "@/lib/format";
 import type {
   Category,
@@ -55,6 +56,7 @@ function TransactionsContent() {
   const searchCategory = searchParams.get("category") ?? "";
   const searchMonth = searchParams.get("month");
   const { showUndo } = useUndo();
+  const { locale, dict, t, categoryLabel } = useLanguage();
 
   // ---- data ----
   const [month, setMonth] = useState(() => searchMonth || currentMonth());
@@ -63,7 +65,6 @@ function TransactionsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  // First month the user can browse = month the account was created
   const [minMonth, setMinMonth] = useState(currentMonth());
 
   // ---- filters / sorting ----
@@ -72,20 +73,17 @@ function TransactionsContent() {
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
-  // Synchronize categoryFilter whenever navigation changes the 'category' query param
   useEffect(() => {
     if (!searchCategory) {
       setCategoryFilter("");
       return;
     }
-    // If the query param happens to be a category name rather than an ID, resolve to ID
     const match = categories.find(
       (c) => c.id === searchCategory || c.name.toLowerCase() === searchCategory.toLowerCase()
     );
     setCategoryFilter(match ? match.id : searchCategory);
   }, [searchCategory, categories]);
 
-  // Synchronize month whenever navigation changes the 'month' query param
   useEffect(() => {
     if (searchMonth) {
       setMonth(searchMonth);
@@ -102,7 +100,6 @@ function TransactionsContent() {
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  // Account creation month ("YYYY-MM", local time) = first month that can be browsed
   useEffect(() => {
     const created = (getUser() as { created_at?: string } | null)?.created_at;
     if (!created) return;
@@ -112,16 +109,12 @@ function TransactionsContent() {
     }
   }, []);
 
-  // Categories: load once
   useEffect(() => {
     getCategories()
       .then(setCategories)
-      .catch(() => {
-        /* the modal and filter simply stay empty; the summary error banner covers API outages */
-      });
+      .catch(() => {});
   }, []);
 
-  // Monthly summary: reload when the month changes or after a create/update/delete
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -132,7 +125,7 @@ function TransactionsContent() {
         if (!cancelled) setSummary(data);
       })
       .catch((err) => {
-        if (!cancelled) setError(getErrorMessage(err, "Could not load transactions."));
+        if (!cancelled) setError(getErrorMessage(err, dict.transactions.loadErrorFallback));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -141,17 +134,17 @@ function TransactionsContent() {
     return () => {
       cancelled = true;
     };
-  }, [month, reloadKey]);
+  }, [month, reloadKey, dict.transactions.loadErrorFallback]);
 
   const all = summary?.transactions ?? [];
-  const incomeCount = all.filter((t) => t.type === "income").length;
-  const expenseCount = all.filter((t) => t.type === "expense").length;
+  const incomeCount = all.filter((item) => item.type === "income").length;
+  const expenseCount = all.filter((item) => item.type === "expense").length;
 
   const rows = useMemo(() => {
     const filtered = all.filter(
-      (t) =>
-        (typeFilter === "all" || t.type === typeFilter) &&
-        (!categoryFilter || t.category?.id === categoryFilter)
+      (item) =>
+        (typeFilter === "all" || item.type === typeFilter) &&
+        (!categoryFilter || item.category?.id === categoryFilter)
     );
     const dir = sortDir === "asc" ? 1 : -1;
     return [...filtered].sort((a, b) =>
@@ -163,12 +156,10 @@ function TransactionsContent() {
 
   const selectedCategory = categories.find((c) => c.id === categoryFilter);
   const isCurrentMonth = month === currentMonth();
-  // Only the current month can be changed; older months are read-only
   const isReadOnly = !isCurrentMonth;
   const canGoBack = month > minMonth;
   const canGoForward = month < currentMonth();
 
-  // Category dropdown only shows categories that match the type filter
   const filterCategories = categories.filter(
     (c) => typeFilter === "all" || c.type === typeFilter
   );
@@ -222,15 +213,14 @@ function TransactionsContent() {
     setModalOpen(true);
   }
 
-  async function openEdit(t: Transaction) {
+  async function openEdit(tx: Transaction) {
     if (isReadOnly) return;
-    setEditLoadingId(t.id);
+    setEditLoadingId(tx.id);
     try {
-      // fetch the latest version of the transaction before editing
-      const fresh = await getTransactionById(t.id);
+      const fresh = await getTransactionById(tx.id);
       setEditing(fresh);
     } catch {
-      setEditing(t); // fall back to the row data
+      setEditing(tx);
     } finally {
       setEditLoadingId(null);
       setModalOpen(true);
@@ -250,13 +240,14 @@ function TransactionsContent() {
 
       const categoryId = target.category?.id;
       if (categoryId) {
+        const displayName = target.name || target.description || dict.transactions.untitled;
         showUndo({
-          message: `Transaction “${target.name || target.description}” deleted`,
+          message: t(dict.transactions.deletedToast, { name: displayName }),
           onUndo: async () => {
             await createTransaction({
               type: target.type,
               amount: Number(target.amount),
-              name: target.name || target.description || "Untitled",
+              name: target.name || target.description || dict.transactions.untitled,
               description: target.description ?? undefined,
               payment_method: target.payment_method || "cash",
               category_id: categoryId,
@@ -277,6 +268,7 @@ function TransactionsContent() {
   const expenses = summary?.expenses ?? 0;
   const balance = summary?.balance ?? 0;
   const savingsRate = income > 0 ? (balance / income) * 100 : null;
+  const currentMonthStr = monthLabel(month, locale);
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col pb-space-xl">
@@ -284,10 +276,10 @@ function TransactionsContent() {
       <div className="mb-space-lg flex flex-col justify-between gap-space-md sm:flex-row sm:items-end">
         <div>
           <h1 className="font-headline-display text-2xl sm:text-headline-display tracking-tight text-on-surface">
-            Transactions
+            {dict.transactions.title}
           </h1>
           <p className="mt-1 font-body-md text-sm sm:text-body-md text-on-surface-variant">
-            Detailed ledger of all your cashflow operations, category distributions, and statements.
+            {dict.transactions.subtitle}
           </p>
         </div>
         {!isReadOnly && (
@@ -297,7 +289,7 @@ function TransactionsContent() {
             className="flex items-center justify-center gap-space-xs rounded-lg bg-primary px-4 py-2 font-label-md text-label-md font-semibold text-on-primary shadow-sm transition-colors hover:bg-primary-container self-start sm:self-auto shrink-0"
           >
             <Plus className="h-5 w-5" />
-            <span>Add transaction</span>
+            <span>{dict.transactions.addTransaction}</span>
           </button>
         )}
       </div>
@@ -307,21 +299,26 @@ function TransactionsContent() {
         <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
-              Total inflow ({monthLabel(month)})
+              {t(dict.transactions.totalInflow, { month: currentMonthStr })}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container">
               <ArrowUp className="h-5 w-5" />
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              {income > 0 ? "+" : ""}
-              <AnimatedNumber value={income} format={formatAmount} /> DZD
+            <div className="w-fit font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
+              <span dir="ltr">
+                {income > 0 ? "+" : ""}
+                <AnimatedNumber value={income} format={formatAmount} />
+              </span>{" "}
+              {dict.common.currency}
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-primary">
               <TrendingUp className="h-4 w-4" />
               <span>
-                {incomeCount} income {incomeCount === 1 ? "entry" : "entries"}
+                {incomeCount === 1
+                  ? t(dict.transactions.incomeEntryOne, { count: incomeCount })
+                  : t(dict.transactions.incomeEntryMany, { count: incomeCount })}
               </span>
             </div>
           </div>
@@ -330,21 +327,26 @@ function TransactionsContent() {
         <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
-              Total outflow ({monthLabel(month)})
+              {t(dict.transactions.totalOutflow, { month: currentMonthStr })}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-error-container text-on-error-container">
               <ArrowDown className="h-5 w-5" />
             </div>
           </div>
           <div className="mt-space-md">
-            <div className="font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
-              {expenses > 0 ? "-" : ""}
-              <AnimatedNumber value={expenses} format={formatAmount} /> DZD
+            <div className="w-fit font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight text-on-surface truncate">
+              <span dir="ltr">
+                {expenses > 0 ? "-" : ""}
+                <AnimatedNumber value={expenses} format={formatAmount} />
+              </span>{" "}
+              {dict.common.currency}
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-error">
               <TrendingDown className="h-4 w-4" />
               <span>
-                {expenseCount} expense {expenseCount === 1 ? "entry" : "entries"}
+                {expenseCount === 1
+                  ? t(dict.transactions.expenseEntryOne, { count: expenseCount })
+                  : t(dict.transactions.expenseEntryMany, { count: expenseCount })}
               </span>
             </div>
           </div>
@@ -353,7 +355,7 @@ function TransactionsContent() {
         <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between">
             <span className="font-label-sm text-label-sm font-semibold uppercase tracking-wider text-outline">
-              Net balance change
+              {dict.transactions.netBalanceChange}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-fixed text-on-primary-fixed">
               <PiggyBank className="h-5 w-5" />
@@ -361,12 +363,15 @@ function TransactionsContent() {
           </div>
           <div className="mt-space-md">
             <div
-              className={`font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight truncate ${
+              className={`w-fit font-metric-tabular text-2xl sm:text-metric-tabular font-bold tracking-tight truncate ${
                 balance < 0 ? "text-error" : "text-on-surface"
               }`}
             >
-              {balance > 0 ? "+" : balance < 0 ? "-" : ""}
-              <AnimatedNumber value={Math.abs(balance)} format={formatAmount} /> DZD
+              <span dir="ltr">
+                {balance > 0 ? "+" : balance < 0 ? "-" : ""}
+                <AnimatedNumber value={Math.abs(balance)} format={formatAmount} />
+              </span>{" "}
+              {dict.common.currency}
             </div>
             <div className="mt-space-xs flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
               {savingsRate !== null ? (
@@ -376,10 +381,10 @@ function TransactionsContent() {
                   >
                     <AnimatedNumber value={savingsRate} format={(v) => v.toFixed(1)} />%
                   </span>
-                  <span>of income saved</span>
+                  <span>{dict.transactions.ofIncomeSaved}</span>
                 </>
               ) : (
-                <span className="text-outline">No income this month</span>
+                <span className="text-outline">{dict.transactions.noIncomeThisMonth}</span>
               )}
             </div>
           </div>
@@ -395,9 +400,9 @@ function TransactionsContent() {
             <div className="flex w-full sm:w-fit overflow-x-auto rounded-lg bg-surface-container-low p-1">
               {(
                 [
-                  ["all", `All (${all.length})`],
-                  ["income", `Income (${incomeCount})`],
-                  ["expense", `Expenses (${expenseCount})`],
+                  ["all", t(dict.transactions.filterAll, { count: all.length })],
+                  ["income", t(dict.transactions.filterIncome, { count: incomeCount })],
+                  ["expense", t(dict.transactions.filterExpenses, { count: expenseCount })],
                 ] as [TypeFilter, string][]
               ).map(([value, label]) => {
                 const active = typeFilter === value;
@@ -428,7 +433,7 @@ function TransactionsContent() {
             <div className="flex flex-wrap items-center gap-space-xs w-full sm:w-auto">
               {/* Category filter */}
               <div className="relative flex-1 sm:flex-initial">
-                <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+                <Filter className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
                 <select
                   value={categoryFilter}
                   onChange={(e) => {
@@ -445,42 +450,42 @@ function TransactionsContent() {
                       window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
                     }
                   }}
-                  aria-label="Filter by category"
-                  className="h-10 w-full appearance-none rounded-lg bg-surface-container-low pl-9 pr-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
+                  aria-label={dict.transactions.filterByCategory}
+                  className="h-10 w-full appearance-none rounded-lg bg-surface-container-low ps-9 pe-9 text-xs font-medium text-on-surface outline-none transition-colors hover:bg-surface-container-high"
                 >
-                  <option value="">All Categories</option>
+                  <option value="">{dict.transactions.allCategories}</option>
                   {filterCategories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {categoryLabel(c.name, c.is_default)}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+                <ChevronDown className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
               </div>
 
               {/* Month stepper */}
               <div className="flex h-10 items-center rounded-lg bg-surface-container-low text-xs font-medium text-on-surface flex-1 sm:flex-initial justify-between sm:justify-start">
                 <button
                   type="button"
-                  aria-label="Previous month"
+                  aria-label={dict.dashboard.previousMonth}
                   onClick={() => canGoBack && updateMonth(shiftMonth(month, -1))}
                   disabled={!canGoBack}
-                  className="flex h-10 w-9 items-center justify-center rounded-l-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
+                  className="flex h-10 w-9 items-center justify-center rounded-s-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                 </button>
                 <span className="flex min-w-[8rem] sm:min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
                   <CalendarDays className="h-4 w-4 text-outline" />
-                  {monthLabel(month)}
+                  {currentMonthStr}
                 </span>
                 <button
                   type="button"
-                  aria-label="Next month"
+                  aria-label={dict.dashboard.nextMonth}
                   onClick={() => canGoForward && updateMonth(shiftMonth(month, 1))}
                   disabled={!canGoForward}
-                  className="flex h-10 w-9 items-center justify-center rounded-r-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
+                  className="flex h-10 w-9 items-center justify-center rounded-e-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </button>
               </div>
             </div>
@@ -490,7 +495,9 @@ function TransactionsContent() {
         {isReadOnly && (
           <div className="mx-space-md mb-space-sm flex items-center gap-2 rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
             <Lock className="h-4 w-4 shrink-0" />
-            <span>{monthLabel(month)} is a past month: transactions are read-only.</span>
+            <span>
+              {t(dict.transactions.pastMonthReadOnly, { month: currentMonthStr })}
+            </span>
           </div>
         )}
 
@@ -507,7 +514,7 @@ function TransactionsContent() {
               <AlertCircle className="h-8 w-8" />
             </div>
             <h3 className="mb-space-xs font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
-              Couldn&apos;t load transactions
+              {dict.transactions.loadErrorTitle}
             </h3>
             <p className="mb-space-lg max-w-md font-body-md text-body-md text-on-surface-variant">
               {error}
@@ -518,7 +525,7 @@ function TransactionsContent() {
               className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
             >
               <RefreshCw className="h-4 w-4" />
-              <span>Try again</span>
+              <span>{dict.common.tryAgain}</span>
             </button>
           </div>
         ) : all.length === 0 ? (
@@ -527,17 +534,17 @@ function TransactionsContent() {
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-secondary-container/50 text-primary shadow-inner">
                 <Receipt className="h-12 w-12" />
               </div>
-              <div className="absolute -right-1 -top-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-lowest text-primary-container shadow">
+              <div className="absolute -end-1 -top-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-lowest text-primary-container shadow">
                 <Leaf className="h-4 w-4" />
               </div>
             </div>
             <h3 className="mb-space-xs font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
-              No transactions in {monthLabel(month)}
+              {t(dict.transactions.emptyTitle, { month: currentMonthStr })}
             </h3>
             <p className="mx-auto mb-space-lg max-w-md font-body-md text-body-md text-on-surface-variant">
               {isReadOnly
-                ? "Past months can't be changed, so transactions can't be added here."
-                : "Start tracking your spending and income by recording your first transaction."}
+                ? dict.transactions.emptyReadOnly
+                : dict.transactions.emptyWritable}
             </p>
             {!isReadOnly && (
               <button
@@ -546,21 +553,21 @@ function TransactionsContent() {
                 className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
               >
                 <Plus className="h-5 w-5" />
-                <span>Add transaction</span>
+                <span>{dict.transactions.addTransaction}</span>
               </button>
             )}
           </div>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-space-md py-16 text-center">
             <h3 className="mb-space-xs font-headline-sm text-headline-sm font-semibold text-on-surface">
-              No transactions match your filters
+              {dict.transactions.noMatchingTitle}
             </h3>
             <button
               type="button"
               onClick={clearAll}
               className="font-label-lg text-label-lg text-primary hover:underline"
             >
-              Clear all filters
+              {dict.transactions.clearAllFilters}
             </button>
           </div>
         ) : (
@@ -572,10 +579,10 @@ function TransactionsContent() {
               sortDir={sortDir}
               onSort={handleSort}
               onEdit={openEdit}
-              onDelete={(t) => {
+              onDelete={(tx) => {
                 if (isReadOnly) return;
                 setDeleteError(null);
-                setDeleteTarget(t);
+                setDeleteTarget(tx);
               }}
               editingId={editLoadingId}
               readOnly={isReadOnly}
@@ -596,10 +603,14 @@ function TransactionsContent() {
       {/* Delete confirmation */}
       <ConfirmDialog
         open={!!deleteTarget}
-        title="Delete transaction?"
+        title={dict.transactions.deleteTitle}
         message={
           deleteTarget
-            ? `“${deleteTarget.name || deleteTarget.description}” (${formatAmount(deleteTarget.amount)} DZD) will be permanently removed.`
+            ? t(dict.transactions.deleteMessage, {
+                name: deleteTarget.name || deleteTarget.description || dict.transactions.untitled,
+                amount: formatAmount(deleteTarget.amount),
+                currency: dict.common.currency,
+              })
             : ""
         }
         loading={deleting}

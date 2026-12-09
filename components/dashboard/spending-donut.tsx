@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 
 import { EASE_OUT } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 import { formatAmount } from "@/lib/format";
 
 export type DonutSlice = { name: string; amount: number; color: string };
@@ -18,6 +19,7 @@ type SpendingDonutProps = {
 };
 
 export function SpendingDonut({ slices, total }: SpendingDonutProps) {
+  const { dict } = useLanguage();
   const [hoveredName, setHoveredName] = useState<string | null>(null);
   const sum = slices.reduce((s, x) => s + x.amount, 0);
   const hoveredSlice = hoveredName ? slices.find((s) => s.name === hoveredName) : null;
@@ -25,7 +27,12 @@ export function SpendingDonut({ slices, total }: SpendingDonutProps) {
 
   return (
     <div className="relative h-48 w-48">
-      <svg className="h-full w-full -rotate-90" viewBox="0 0 160 160" role="img" aria-label="Spending by category">
+      <svg
+        className="h-full w-full -rotate-90"
+        viewBox="0 0 160 160"
+        role="img"
+        aria-label={dict.dashboard.spendingByCategory}
+      >
         {/* track */}
         <circle cx="80" cy="80" r={R} fill="none" strokeWidth={18} className="stroke-surface-container" />
         {sum > 0 &&
@@ -63,7 +70,7 @@ export function SpendingDonut({ slices, total }: SpendingDonutProps) {
                 onMouseLeave={() => setHoveredName(null)}
                 className="cursor-pointer"
               >
-                <title>{`${s.name}: ${formatAmount(s.amount)} DZD`}</title>
+                <title>{`${s.name}: ${formatAmount(s.amount)} ${dict.common.currency}`}</title>
               </motion.circle>
             );
           })}
@@ -71,15 +78,15 @@ export function SpendingDonut({ slices, total }: SpendingDonutProps) {
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
         <span className="max-w-full truncate text-[11px] font-semibold uppercase tracking-wider text-outline">
-          {hoveredSlice ? hoveredSlice.name : "Total spent"}
+          {hoveredSlice ? hoveredSlice.name : dict.dashboard.totalSpent}
         </span>
         <span className="font-headline-sm text-headline-sm font-bold leading-tight tracking-tight text-on-surface">
-          {formatAmount(hoveredSlice ? hoveredSlice.amount : total)} DZD
+          {formatAmount(hoveredSlice ? hoveredSlice.amount : total)} {dict.common.currency}
         </span>
         <span className="font-label-sm text-label-sm font-medium text-primary">
           {hoveredSlice && sum > 0
             ? `${((hoveredSlice.amount / sum) * 100).toFixed(1)}%`
-            : "This Month"}
+            : dict.dashboard.thisMonth}
         </span>
       </div>
     </div>

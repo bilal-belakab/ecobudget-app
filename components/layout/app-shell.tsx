@@ -47,8 +47,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
 
           <div
-            className={`min-h-screen transition-[padding] duration-200 pl-0 ${
-              collapsed ? "lg:pl-20" : "lg:pl-64"
+            className={`min-h-screen transition-[padding] duration-200 ps-0 ${
+              collapsed ? "lg:ps-20" : "lg:ps-64"
             }`}
           >
             <Topbar

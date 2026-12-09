@@ -155,6 +155,7 @@ export interface InsightsResponse {
 
 export interface InsightsPayload {
   month: string;
+  language?: string;
   transactions?: Transaction[] | unknown[];
   budgets?: Budget[] | unknown[];
   goals?: Goal[] | unknown[];

@@ -11,31 +11,15 @@ import {
 } from "lucide-react";
 
 import { AnimatedModal } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 
 interface HelpSupportDialogProps {
   open: boolean;
   onClose: () => void;
 }
 
-const FAQS = [
-  {
-    question: "How is Current Balance calculated?",
-    answer:
-      "Your Current Balance reflects your starting balance plus total income minus total expenses across your tracked periods.",
-  },
-  {
-    question: "How do I track monthly budgets & goals?",
-    answer:
-      "Add transactions using the '+ Add transaction' button, then assign categories in the Budgets and Goals tabs to monitor your monthly limits.",
-  },
-  {
-    question: "Why is my Savings Rate negative?",
-    answer:
-      "A negative savings rate means your expenses exceeded your income for the selected month.",
-  },
-];
-
 export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
+  const { dict } = useLanguage();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [copied, setCopied] = useState(false);
 
@@ -56,7 +40,6 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback if clipboard API is restricted
       const textarea = document.createElement("textarea");
       textarea.value = "bilal.belakab@gmail.com";
       document.body.appendChild(textarea);
@@ -88,16 +71,16 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
                 id="help-support-title"
                 className="font-headline-sm text-lg sm:text-xl font-bold tracking-tight text-on-surface"
               >
-                Help & Support
+                {dict.help.title}
               </h2>
               <p className="text-xs sm:text-sm text-outline">
-                Quick guides and support for EcoBudget
+                {dict.help.subtitle}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Close help dialog"
+            aria-label={dict.common.closeDialog}
             onClick={onClose}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
@@ -110,10 +93,10 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
           {/* Quick FAQ Section */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-outline">
-              Frequently Asked Questions
+              {dict.help.faqHeading}
             </span>
             <div className="flex flex-col gap-2">
-              {FAQS.map((faq, idx) => {
+              {dict.help.faqs.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
                   <div
@@ -123,7 +106,7 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container-low"
+                      className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-surface-container-low"
                     >
                       <span className="text-xs sm:text-sm font-semibold text-on-surface">
                         {faq.question}
@@ -148,10 +131,10 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
           {/* Quick Contact & Feedback Section */}
           <div className="flex flex-col gap-2 rounded-xl border border-outline-variant/30 bg-surface-container-low/30 p-3.5">
             <span className="text-xs text-outline">
-              Need help or have a suggestion? Reach out directly:
+              {dict.help.contactPrompt}
             </span>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <span className="font-mono text-xs sm:text-sm font-medium text-on-surface select-all">
+              <span dir="ltr" className="font-mono text-xs sm:text-sm font-medium text-on-surface select-all">
                 bilal.belakab@gmail.com
               </span>
               <div className="flex items-center gap-2">
@@ -163,12 +146,12 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-primary" />
-                      <span className="text-primary">Copied!</span>
+                      <span className="text-primary">{dict.help.copied}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 text-outline" />
-                      <span>Copy Email</span>
+                      <span>{dict.help.copyEmail}</span>
                     </>
                   )}
                 </button>
@@ -177,7 +160,7 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-all hover:bg-primary-container shadow-xs"
                 >
                   <Mail className="h-3.5 w-3.5" />
-                  <span>Send Email</span>
+                  <span>{dict.help.sendEmail}</span>
                 </a>
               </div>
             </div>
@@ -188,14 +171,14 @@ export function HelpSupportDialog({ open, onClose }: HelpSupportDialogProps) {
         <div className="flex items-center justify-between border-t border-outline-variant/20 bg-surface-container-low/50 px-5 py-3 sm:px-6">
           <div className="flex items-center gap-1.5 text-xs text-outline">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            <span>EcoBudget v1.0</span>
+            <span>{dict.help.version}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg bg-surface-container-lowest px-4 py-1.5 text-xs sm:text-sm font-semibold text-on-surface shadow-xs transition-colors hover:bg-surface-container-high"
           >
-            Close
+            {dict.common.close}
           </button>
         </div>
     </AnimatedModal>

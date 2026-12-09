@@ -29,6 +29,7 @@ import {
 } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { TransactionModal } from "@/components/transactions/transaction-modal";
+import { useLanguage } from "@/context/language-context";
 import { getCategories } from "@/lib/api/categories";
 import { getErrorMessage } from "@/lib/api/client";
 import { getDashboardSummary, getYearlyReport } from "@/lib/api/dashboard";
@@ -55,6 +56,7 @@ function DashboardContent() {
   const params = {
     onboarding: searchParams.get("onboarding") ?? undefined,
   };
+  const { locale, dict, t, categoryLabel } = useLanguage();
 
   const [month, setMonth] = useState(currentMonth());
   // First month the user can browse = month the account was created
@@ -80,7 +82,6 @@ function DashboardContent() {
     const user = getUser();
     setFirstName((user?.full_name ?? "").split(" ")[0]);
 
-    // "YYYY-MM" (local time) of the account creation date, from created_at
     const created = (user as { created_at?: string } | null)?.created_at;
     if (created) {
       const d = new Date(created);
@@ -107,7 +108,9 @@ function DashboardContent() {
         if (!cancelled) setSummary(data);
       })
       .catch((err) => {
-        if (!cancelled) setSummaryError(getErrorMessage(err, "Could not load the dashboard."));
+        if (!cancelled) {
+          setSummaryError(getErrorMessage(err, dict.dashboard.loadErrorFallback));
+        }
       })
       .finally(() => {
         if (!cancelled) setSummaryLoading(false);
@@ -124,7 +127,7 @@ function DashboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [month, reloadKey]);
+  }, [month, reloadKey, dict.dashboard.loadErrorFallback]);
 
   // Yearly chart: reload when the year changes (or after a new transaction)
   useEffect(() => {
@@ -136,37 +139,41 @@ function DashboardContent() {
         if (!cancelled) setYearly(data);
       })
       .catch((err) => {
-        if (!cancelled) setYearlyError(getErrorMessage(err, "Could not load the chart."));
+        if (!cancelled) {
+          setYearlyError(getErrorMessage(err, dict.dashboard.chartLoadError));
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [year, reloadKey]);
+  }, [year, reloadKey, dict.dashboard.chartLoadError]);
 
   // Top 4 categories + "Other"
   const slices: DonutSlice[] = useMemo(() => {
     const list = summary?.spending_by_category ?? [];
-    // The summary only sends the category NAME, so the color comes from /categories
-    const colorByName = new Map(categories.map((c) => [c.name, c.color]));
+    const catByName = new Map(categories.map((c) => [c.name, c]));
     const top = list.slice(0, 4).map((c, i) => {
-      const categoryName = c.category || "Uncategorized";
+      const rawName = c.category || "";
+      const matched = catByName.get(rawName);
       return {
-        name: categoryName,
+        name: rawName
+          ? categoryLabel(rawName, matched?.is_default)
+          : dict.common.uncategorized,
         amount: c.amount,
-        color: colorByName.get(categoryName) ?? SLICE_COLORS[i], // fallback if the name isn't found
+        color: matched?.color ?? SLICE_COLORS[i],
       };
     });
     const rest = list.slice(4);
     if (rest.length > 0) {
       top.push({
-        name: "Other",
+        name: dict.common.other,
         amount: rest.reduce((s, c) => s + c.amount, 0),
         color: OTHER_COLOR,
       });
     }
     return top;
-  }, [summary, categories]);
+  }, [summary, categories, categoryLabel, dict.common.uncategorized, dict.common.other]);
 
   const totalSpent = summary?.expenses ?? 0;
   const sliceTotal = slices.reduce((s, x) => s + x.amount, 0);
@@ -184,6 +191,7 @@ function DashboardContent() {
   const expensesOfIncome = income > 0 ? (expenses / income) * 100 : null;
 
   const canGoBack = month > minMonth;
+  const currentMonthStr = monthLabel(month, locale);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-gutter-lg pb-space-xl">
@@ -191,10 +199,12 @@ function DashboardContent() {
       <div className="flex flex-col justify-between gap-space-md pt-space-xs sm:flex-row sm:items-end">
         <div>
           <h1 className="mt-0.5 font-headline-lg text-2xl sm:text-headline-lg tracking-tight text-on-surface">
-            Welcome back{firstName ? `, ${firstName}` : ""}
+            {firstName
+              ? t(dict.dashboard.welcomeBackName, { name: firstName })
+              : dict.dashboard.welcomeBack}
           </h1>
           <p className="font-body-md text-sm sm:text-body-md text-outline">
-            Here is a summary of your cashflow and savings performance for {monthLabel(month)}.
+            {t(dict.dashboard.summarySubtitle, { month: currentMonthStr })}
           </p>
         </div>
 
@@ -203,24 +213,24 @@ function DashboardContent() {
           <div className="flex h-10 items-center rounded-xl bg-surface-container-lowest text-xs font-medium text-on-surface shadow-sm">
             <button
               type="button"
-              aria-label="Previous month"
+              aria-label={dict.dashboard.previousMonth}
               onClick={() => canGoBack && setMonth((m) => shiftMonth(m, -1))}
               disabled={!canGoBack}
-              className="flex h-10 w-9 items-center justify-center rounded-l-xl text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
+              className="flex h-10 w-9 items-center justify-center rounded-s-xl text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-outline"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
             </button>
             <span className="flex min-w-[8.5rem] sm:min-w-[9.5rem] items-center justify-center gap-1.5 px-2">
               <CalendarDays className="h-4 w-4 text-outline" />
-              {monthLabel(month)}
+              {currentMonthStr}
             </span>
             <button
               type="button"
-              aria-label="Next month"
+              aria-label={dict.dashboard.nextMonth}
               onClick={() => setMonth((m) => shiftMonth(m, 1))}
-              className="flex h-10 w-9 items-center justify-center rounded-r-xl text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+              className="flex h-10 w-9 items-center justify-center rounded-e-xl text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
 
@@ -230,7 +240,7 @@ function DashboardContent() {
             className="flex h-10 items-center justify-center gap-space-xs rounded-xl bg-primary px-space-md font-label-lg text-on-primary shadow-sm transition-all hover:bg-primary-container shrink-0"
           >
             <Plus className="h-[18px] w-[18px]" />
-            <span>Add transaction</span>
+            <span>{dict.dashboard.addTransaction}</span>
           </button>
         </div>
       </div>
@@ -241,7 +251,7 @@ function DashboardContent() {
             <AlertCircle className="h-8 w-8" />
           </div>
           <h3 className="mb-space-xs font-headline-md text-headline-md font-bold tracking-tight text-on-surface">
-            Couldn&apos;t load the dashboard
+            {dict.dashboard.loadErrorTitle}
           </h3>
           <p className="mb-space-lg max-w-md font-body-md text-body-md text-on-surface-variant">
             {summaryError}
@@ -252,7 +262,7 @@ function DashboardContent() {
             className="flex items-center gap-space-xs rounded-lg bg-primary px-space-md py-2.5 font-semibold text-on-primary shadow-md transition-all hover:bg-primary-container"
           >
             <RefreshCw className="h-4 w-4" />
-            <span>Try again</span>
+            <span>{dict.common.tryAgain}</span>
           </button>
         </div>
       ) : !summary && summaryLoading ? (
@@ -271,7 +281,7 @@ function DashboardContent() {
             <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
-                  Current balance
+                  {dict.dashboard.currentBalance}
                 </span>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-container text-primary">
                   <Wallet className="h-[22px] w-[22px]" />
@@ -283,11 +293,17 @@ function DashboardContent() {
                     summary.current_balance < 0 ? "text-error" : "text-on-surface"
                   }`}
                 >
-                  {summary.current_balance < 0 ? "-" : ""}
-                  <AnimatedNumber value={Math.abs(summary.current_balance)} format={formatAmount} /> DZD
+                  <span dir="ltr">
+                    {summary.current_balance < 0 ? "-" : ""}
+                    <AnimatedNumber value={Math.abs(summary.current_balance)} format={formatAmount} />
+                  </span>{" "}
+                  {dict.common.currency}
                 </div>
                 <div className="mt-space-sm font-label-sm text-label-sm text-outline truncate">
-                  Starting balance: {formatAmount(summary.initial_balance)} DZD
+                  {t(dict.dashboard.startingBalance, {
+                    amount: formatAmount(summary.initial_balance),
+                    currency: dict.common.currency,
+                  })}
                 </div>
               </div>
             </StaggerItem>
@@ -295,7 +311,7 @@ function DashboardContent() {
             <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
-                  Month Income
+                  {dict.dashboard.monthIncome}
                 </span>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-container text-primary">
                   <ArrowDownLeft className="h-[22px] w-[22px]" />
@@ -303,10 +319,10 @@ function DashboardContent() {
               </div>
               <div className="mt-space-md">
                 <div className="font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums text-on-surface truncate">
-                  <AnimatedNumber value={income} format={formatAmount} /> DZD
+                  <AnimatedNumber value={income} format={formatAmount} /> {dict.common.currency}
                 </div>
                 <div className="mt-space-sm font-label-sm text-label-sm text-outline truncate">
-                  received in {monthLabel(month)}
+                  {t(dict.dashboard.receivedIn, { month: currentMonthStr })}
                 </div>
               </div>
             </StaggerItem>
@@ -314,7 +330,7 @@ function DashboardContent() {
             <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
-                  Month Expenses
+                  {dict.dashboard.monthExpenses}
                 </span>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-error-container text-error">
                   <ArrowUpRight className="h-[22px] w-[22px]" />
@@ -322,7 +338,7 @@ function DashboardContent() {
               </div>
               <div className="mt-space-md">
                 <div className="font-metric-tabular text-2xl sm:text-headline-lg font-bold tracking-tight tabular-nums text-on-surface truncate">
-                  <AnimatedNumber value={expenses} format={formatAmount} /> DZD
+                  <AnimatedNumber value={expenses} format={formatAmount} /> {dict.common.currency}
                 </div>
                 <div className="mt-space-sm flex items-center gap-space-xs">
                   {expensesOfIncome !== null && (
@@ -330,7 +346,9 @@ function DashboardContent() {
                       <AnimatedNumber value={expensesOfIncome} format={(v) => v.toFixed(1)} />%
                     </span>
                   )}
-                  <span className="font-label-sm text-label-sm text-outline">of income</span>
+                  <span className="font-label-sm text-label-sm text-outline">
+                    {dict.dashboard.ofIncome}
+                  </span>
                 </div>
               </div>
             </StaggerItem>
@@ -338,7 +356,7 @@ function DashboardContent() {
             <StaggerItem className="flex flex-col justify-between rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-center justify-between">
                 <span className="font-label-md text-label-md uppercase tracking-wider text-outline">
-                  Month Savings
+                  {dict.dashboard.monthSavings}
                 </span>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-container text-primary">
                   <PiggyBank className="h-[22px] w-[22px]" />
@@ -350,8 +368,11 @@ function DashboardContent() {
                     summary.savings < 0 ? "text-error" : "text-on-surface"
                   }`}
                 >
-                  {summary.savings < 0 ? "-" : ""}
-                  <AnimatedNumber value={Math.abs(summary.savings)} format={formatAmount} /> DZD
+                  <span dir="ltr">
+                    {summary.savings < 0 ? "-" : ""}
+                    <AnimatedNumber value={Math.abs(summary.savings)} format={formatAmount} />
+                  </span>{" "}
+                  {dict.common.currency}
                 </div>
                 <div className="mt-space-sm flex items-center gap-space-xs">
                   <span
@@ -363,7 +384,9 @@ function DashboardContent() {
                   >
                     <AnimatedNumber value={summary.savings_rate} format={(v) => String(Math.round(v))} />%
                   </span>
-                  <span className="font-label-sm text-label-sm text-outline">savings rate</span>
+                  <span className="font-label-sm text-label-sm text-outline">
+                    {dict.dashboard.savingsRate}
+                  </span>
                 </div>
               </div>
             </StaggerItem>
@@ -377,20 +400,24 @@ function DashboardContent() {
                 <div className="mb-space-md flex flex-col justify-between gap-space-sm sm:flex-row sm:items-center">
                   <div>
                     <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-on-surface">
-                      Income vs Expenses
+                      {dict.dashboard.incomeVsExpenses}
                     </h2>
                     <p className="font-body-sm text-body-sm text-outline">
-                      Monthly cashflow across {year}
+                      {t(dict.dashboard.monthlyCashflowAcross, { year })}
                     </p>
                   </div>
                   <div className="flex items-center gap-space-md">
                     <div className="flex items-center gap-1.5">
                       <span className="h-3 w-3 rounded-sm bg-primary" />
-                      <span className="font-label-md text-label-md text-on-surface-variant">Income</span>
+                      <span className="font-label-md text-label-md text-on-surface-variant">
+                        {dict.common.income}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="h-3 w-3 rounded-sm bg-error" />
-                      <span className="font-label-md text-label-md text-on-surface-variant">Expenses</span>
+                      <span className="font-label-md text-label-md text-on-surface-variant">
+                        {dict.common.expenses}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -413,15 +440,16 @@ function DashboardContent() {
 
               <div className="mt-space-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-surface-container-high pt-space-md font-label-sm text-outline">
                 <span>
-                  Net cashflow this month:{" "}
+                  {dict.dashboard.netCashflowThisMonth}{" "}
                   <strong
                     className={`font-semibold ${summary.savings < 0 ? "text-error" : "text-on-surface"}`}
                   >
-                    {signed(summary.savings)} DZD
+                    <span dir="ltr">{signed(summary.savings)}</span> {dict.common.currency}
                   </strong>
                 </span>
                 <span className="flex items-center gap-1 font-medium text-primary">
-                  <TrendingUp className="h-4 w-4" /> {summary.savings_rate}% Savings Rate
+                  <TrendingUp className="h-4 w-4" />{" "}
+                  {t(dict.dashboard.savingsRateLabel, { rate: summary.savings_rate })}
                 </span>
               </div>
             </div>
@@ -431,12 +459,14 @@ function DashboardContent() {
               <div>
                 <div className="mb-space-sm flex items-center justify-between">
                   <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-on-surface">
-                    Spending by category
+                    {dict.dashboard.spendingByCategory}
                   </h2>
-                  <span className="font-label-md text-label-md text-outline">{monthLabel(month)}</span>
+                  <span className="font-label-md text-label-md text-outline">
+                    {currentMonthStr}
+                  </span>
                 </div>
                 <p className="mb-space-md font-body-sm text-body-sm text-outline">
-                  Breakdown of this month&apos;s outflow
+                  {dict.dashboard.breakdownOutflow}
                 </p>
                 <div className="my-space-xs flex items-center justify-center">
                   <SpendingDonut slices={slices} total={totalSpent} />
@@ -446,7 +476,7 @@ function DashboardContent() {
               <div className="mt-space-md space-y-space-xs border-t border-surface-container-high pt-space-sm">
                 {slices.length === 0 ? (
                   <p className="py-2 text-center font-body-sm text-body-sm text-outline">
-                    No spending recorded in {monthLabel(month)}.
+                    {t(dict.dashboard.noSpendingRecorded, { month: currentMonthStr })}
                   </p>
                 ) : (
                   slices.map((s) => {
@@ -465,7 +495,7 @@ function DashboardContent() {
                             {pct >= 10 ? Math.round(pct) : pct.toFixed(1)}%
                           </span>
                           <span className="whitespace-nowrap font-semibold text-on-surface">
-                            {formatAmount(s.amount)} DZD
+                            {formatAmount(s.amount)} {dict.common.currency}
                           </span>
                         </div>
                       </div>
@@ -490,47 +520,46 @@ function DashboardContent() {
               <div className="flex items-center justify-between p-space-lg pb-space-md">
                 <div>
                   <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-on-surface">
-                    Recent transactions
+                    {dict.dashboard.recentTransactions}
                   </h2>
                   <p className="font-body-sm text-body-sm text-outline">
-                    Your latest operations
+                    {dict.dashboard.latestOperations}
                   </p>
                 </div>
                 <Link
                   href="/transactions"
                   className="inline-flex items-center gap-1 font-label-md text-primary transition-colors hover:text-primary-container"
                 >
-                  <span className="font-semibold">See all</span>
-                  <ChevronRight className="h-4 w-4" />
+                  <span className="font-semibold">{dict.dashboard.seeAll}</span>
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </Link>
               </div>
 
               {summary.recent_transactions.length === 0 ? (
                 <p className="px-space-lg pb-space-xl pt-space-md text-center font-body-md text-body-md text-on-surface-variant">
-                  No transactions yet.
+                  {dict.dashboard.noTransactionsYet}
                 </p>
               ) : (
                 <div className="w-full overflow-x-auto">
-                  <table className="w-full min-w-[520px] border-collapse text-left">
+                  <table className="w-full min-w-[440px] border-collapse text-start">
                     <thead>
                       <tr className="bg-secondary-container/40 dark:bg-surface-container-low font-label-sm uppercase tracking-wider text-on-secondary-fixed-variant dark:text-secondary border-b border-transparent dark:border-surface-container-high">
-                        <th className="px-space-lg py-space-sm font-semibold">Date</th>
-                        <th className="px-space-md py-space-sm font-semibold">Name</th>
-                        <th className="px-space-md py-space-sm font-semibold">Category</th>
-                        <th className="px-space-lg py-space-sm text-right font-semibold">Amount</th>
+                        <th className="px-space-md py-space-sm font-semibold">{dict.dashboard.colDate}</th>
+                        <th className="px-space-sm py-space-sm font-semibold">{dict.dashboard.colName}</th>
+                        <th className="px-space-sm py-space-sm font-semibold">{dict.dashboard.colCategory}</th>
+                        <th className="px-space-md py-space-sm text-end font-semibold">{dict.dashboard.colAmount}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-surface-container-high font-body-sm">
-                      {summary.recent_transactions.map((t) => {
-                        const when = formatDateTime(t.created_at);
-                        const isExpense = t.type === "expense";
-                        const cat = resolveCategoryMeta(t.category);
-                        // older rows have no name: show their description as the title instead
-                        const title = t.name || t.description || "—";
-                        const subtitle = t.name ? t.description : null;
+                      {summary.recent_transactions.map((tx) => {
+                        const when = formatDateTime(tx.created_at, locale);
+                        const isExpense = tx.type === "expense";
+                        const cat = resolveCategoryMeta(tx.category, locale);
+                        const title = tx.name || tx.description || "—";
+                        const subtitle = tx.name ? tx.description : null;
                         return (
-                          <tr key={t.id} className="transition-colors hover:bg-surface-container-low">
-                            <td className="whitespace-nowrap px-space-lg py-space-md text-outline">
+                          <tr key={tx.id} className="transition-colors hover:bg-surface-container-low">
+                            <td className="whitespace-nowrap px-space-md py-space-md text-outline">
                               {when.highlight ? (
                                 <>
                                   <span className="font-semibold text-on-surface">{when.day}</span>
@@ -540,15 +569,15 @@ function DashboardContent() {
                                 when.day
                               )}
                             </td>
-                            <td className="px-space-md py-space-md">
-                              <div className="flex max-w-[240px] flex-col">
+                            <td className="px-space-sm py-space-md">
+                              <div className="flex max-w-[190px] flex-col">
                                 <span className="truncate font-medium text-on-surface">{title}</span>
                                 {subtitle && (
                                   <span className="truncate text-xs text-outline">{subtitle}</span>
                                 )}
                               </div>
                             </td>
-                            <td className="whitespace-nowrap px-space-md py-space-md">
+                            <td className="whitespace-nowrap px-space-sm py-space-md">
                               <span
                                 className="inline-block rounded-full px-2.5 py-1 text-label-sm font-medium"
                                 style={{ backgroundColor: `${cat.color}1A`, color: cat.color }}
@@ -557,12 +586,15 @@ function DashboardContent() {
                               </span>
                             </td>
                             <td
-                              className={`whitespace-nowrap px-space-lg py-space-md text-right font-metric-tabular font-bold tabular-nums ${
+                              className={`whitespace-nowrap px-space-md py-space-md text-end font-metric-tabular font-bold tabular-nums ${
                                 isExpense ? "text-error" : "text-primary"
                               }`}
                             >
-                              {isExpense ? "-" : "+"}
-                              {formatAmount(t.amount)} DZD
+                              <span dir="ltr">
+                                {isExpense ? "-" : "+"}
+                                {formatAmount(tx.amount)}
+                              </span>{" "}
+                              {dict.common.currency}
                             </td>
                           </tr>
                         );
@@ -573,8 +605,11 @@ function DashboardContent() {
               )}
 
               <div className="border-t border-surface-container-high bg-surface-container-lowest p-space-md font-label-sm text-outline">
-                Showing the latest {summary.recent_transactions.length}{" "}
-                {summary.recent_transactions.length === 1 ? "transaction" : "transactions"}
+                {summary.recent_transactions.length === 1
+                  ? dict.dashboard.showingLatestOne
+                  : t(dict.dashboard.showingLatestMany, {
+                      count: summary.recent_transactions.length,
+                    })}
               </div>
             </div>
 
@@ -584,26 +619,27 @@ function DashboardContent() {
                 <div className="mb-space-md flex items-center justify-between">
                   <div>
                     <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-on-surface">
-                      Saving goals
+                      {dict.dashboard.savingGoals}
                     </h2>
                     <p className="font-body-sm text-body-sm text-outline">
-                      {formatAmount(summary.goals.saved)} / {formatAmount(summary.goals.target)} DZD
+                      {formatAmount(summary.goals.saved)} / {formatAmount(summary.goals.target)}{" "}
+                      {dict.common.currency}
                       {" • "}
-                      {summary.goals.active_count} active
+                      {t(dict.dashboard.activeGoalsCount, { count: summary.goals.active_count })}
                     </p>
                   </div>
                   <Link
                     href="/goals"
                     className="inline-flex items-center gap-1 font-label-md text-primary transition-colors hover:text-primary-container"
                   >
-                    <span className="font-semibold">See all</span>
-                    <ChevronRight className="h-4 w-4" />
+                    <span className="font-semibold">{dict.dashboard.seeAll}</span>
+                    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                   </Link>
                 </div>
 
                 {topGoals.length === 0 ? (
                   <p className="py-space-lg text-center font-body-md text-body-md text-on-surface-variant">
-                    No active goals yet.
+                    {dict.dashboard.noActiveGoalsYet}
                   </p>
                 ) : (
                   <div className="space-y-space-md">
@@ -629,7 +665,7 @@ function DashboardContent() {
                                   </h3>
                                   {pct >= 90 && (
                                     <span className="rounded bg-secondary-container px-1.5 py-0.5 text-[10px] font-semibold uppercase text-on-secondary-container">
-                                      Almost there!
+                                      {dict.dashboard.almostThere}
                                     </span>
                                   )}
                                 </div>
@@ -651,15 +687,15 @@ function DashboardContent() {
 
                           <div className="flex flex-wrap items-center justify-between gap-1 font-label-sm text-outline">
                             <span className="truncate">
-                              Current:{" "}
+                              {dict.dashboard.currentLabel}{" "}
                               <strong className="font-metric-tabular font-semibold text-on-surface">
-                                {formatAmount(current)} DZD
+                                {formatAmount(current)} {dict.common.currency}
                               </strong>
                             </span>
                             <span className="truncate">
-                              Target:{" "}
+                              {dict.dashboard.targetLabel}{" "}
                               <strong className="font-metric-tabular font-semibold text-on-surface">
-                                {formatAmount(target)} DZD
+                                {formatAmount(target)} {dict.common.currency}
                               </strong>
                             </span>
                           </div>
@@ -675,7 +711,7 @@ function DashboardContent() {
                 className="mt-space-md flex w-full items-center justify-center gap-space-xs rounded-xl bg-surface-container px-space-md py-2.5 font-label-lg text-on-surface transition-colors hover:bg-surface-container-high"
               >
                 <Plus className="h-[18px] w-[18px]" />
-                <span>Create new saving goal</span>
+                <span>{dict.dashboard.createNewGoal}</span>
               </Link>
             </div>
           </div>

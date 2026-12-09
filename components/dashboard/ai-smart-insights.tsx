@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { EASE_OUT } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 import { getBudgets } from "@/lib/api/budgets";
 import { getErrorMessage } from "@/lib/api/client";
 import { getAiInsights } from "@/lib/api/insights";
@@ -68,6 +69,7 @@ export function AiSmartInsights({
   goals,
   onSelectCurrentMonth,
 }: AiSmartInsightsProps) {
+  const { locale, dict, t } = useLanguage();
   const [insights, setInsights] = useState<AiInsight[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +83,6 @@ export function AiSmartInsights({
     setError(null);
 
     try {
-      // Gather active month's budgets and transactions concurrently
       const [budgetsRes, txSummaryRes] = await Promise.allSettled([
         getBudgets(month),
         getTransactionSummary(month),
@@ -96,6 +97,7 @@ export function AiSmartInsights({
 
       const result = await getAiInsights({
         month,
+        language: locale,
         transactions,
         budgets,
         goals,
@@ -105,10 +107,7 @@ export function AiSmartInsights({
       setInsights(result);
     } catch (err) {
       setError(
-        getErrorMessage(
-          err,
-          "Failed to generate AI insights. Please make sure the service is running and try again."
-        )
+        getErrorMessage(err, dict.dashboard.insightsErrorFallback)
       );
     } finally {
       setLoading(false);
@@ -127,21 +126,21 @@ export function AiSmartInsights({
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-label-sm text-label-sm font-semibold text-[#D97706] dark:bg-amber-900/50 dark:text-amber-300">
             <AlertTriangle className="h-3.5 w-3.5" />
-            <span>Unusual Spending</span>
+            <span>{dict.dashboard.badgeUnusualSpending}</span>
           </span>
         );
       case "saving_tip":
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-0.5 font-label-sm text-label-sm font-semibold text-on-secondary-container dark:bg-secondary-container/80 dark:text-secondary-fixed">
             <PiggyBank className="h-3.5 w-3.5" />
-            <span>Saving Tip</span>
+            <span>{dict.dashboard.badgeSavingTip}</span>
           </span>
         );
       case "budget_alert":
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-error-container px-2.5 py-0.5 font-label-sm text-label-sm font-semibold text-on-error-container dark:bg-error-container/80 dark:text-error">
             <AlertCircle className="h-3.5 w-3.5" />
-            <span>Budget Alert</span>
+            <span>{dict.dashboard.badgeBudgetAlert}</span>
           </span>
         );
       default:
@@ -202,10 +201,10 @@ export function AiSmartInsights({
           </div>
           <div>
             <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-on-surface">
-              AI Smart Insights
+              {dict.dashboard.insightsTitle}
             </h2>
             <p className="font-body-sm text-body-sm text-outline">
-              On-demand AI analysis for your current active month
+              {dict.dashboard.insightsSubtitle}
             </p>
           </div>
         </div>
@@ -222,12 +221,14 @@ export function AiSmartInsights({
             ) : (
               <Sparkles className="h-[18px] w-[18px]" />
             )}
-            <span>{loading ? "Analyzing..." : "Analyze Spending"}</span>
+            <span>
+              {loading ? dict.dashboard.analyzing : dict.dashboard.analyzeSpending}
+            </span>
           </button>
         ) : (
           <div className="flex items-center gap-1.5 self-start rounded-xl bg-surface-container px-3 py-2 font-label-sm text-label-sm text-outline sm:self-center">
             <CalendarDays className="h-4 w-4" />
-            <span>Active Month Only</span>
+            <span>{dict.dashboard.activeMonthOnly}</span>
           </div>
         )}
       </div>
@@ -235,7 +236,6 @@ export function AiSmartInsights({
       {/* Content Area */}
       <AnimatePresence mode="wait">
       {!isCurrentMonth ? (
-        /* Archive/Past Month state */
         <motion.div
           key="archive"
           initial={{ opacity: 0, y: 6 }}
@@ -248,11 +248,12 @@ export function AiSmartInsights({
             <CalendarDays className="h-6 w-6" />
           </div>
           <h3 className="font-headline-sm text-headline-sm font-semibold text-on-surface">
-            Current month only
+            {dict.dashboard.currentMonthOnlyTitle}
           </h3>
           <p className="mb-space-md mt-space-xs max-w-md font-body-sm text-body-sm text-outline">
-            AI Smart Insights are available for the current active month only (
-            {monthLabel(activeMonth)}). Switch back to view real-time recommendations.
+            {t(dict.dashboard.currentMonthOnlyBody, {
+              month: monthLabel(activeMonth, locale),
+            })}
           </p>
           {onSelectCurrentMonth && (
             <button
@@ -260,12 +261,15 @@ export function AiSmartInsights({
               onClick={onSelectCurrentMonth}
               className="flex h-9 items-center gap-1.5 rounded-xl bg-secondary-container px-space-md font-label-md font-semibold text-on-secondary-container transition-colors hover:bg-secondary-container/80"
             >
-              <span>Switch to {monthLabel(activeMonth)}</span>
+              <span>
+                {t(dict.dashboard.switchToMonth, {
+                  month: monthLabel(activeMonth, locale),
+                })}
+              </span>
             </button>
           )}
         </motion.div>
       ) : loading ? (
-        /* Loading skeleton */
         <motion.div
           key="loading"
           initial={{ opacity: 0 }}
@@ -293,7 +297,6 @@ export function AiSmartInsights({
           ))}
         </motion.div>
       ) : error ? (
-        /* Error state */
         <motion.div
           key="error"
           initial={{ opacity: 0, y: 6 }}
@@ -306,7 +309,7 @@ export function AiSmartInsights({
             <AlertCircle className="h-6 w-6" />
           </div>
           <h3 className="font-headline-sm text-headline-sm font-semibold text-on-surface">
-            Unable to generate AI insights
+            {dict.dashboard.insightsErrorTitle}
           </h3>
           <p className="mb-space-md mt-space-xs max-w-md font-body-sm text-body-sm text-outline">
             {error}
@@ -318,19 +321,18 @@ export function AiSmartInsights({
               className="flex h-9 items-center gap-1.5 rounded-xl bg-primary px-space-md font-label-md font-semibold text-on-primary shadow-sm transition-all hover:bg-primary-container"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Try again</span>
+              <span>{dict.common.tryAgain}</span>
             </button>
             <button
               type="button"
               onClick={() => setError(null)}
               className="h-9 rounded-xl bg-surface-container px-space-md font-label-md text-on-surface transition-colors hover:bg-surface-container-high"
             >
-              Dismiss
+              {dict.common.dismiss}
             </button>
           </div>
         </motion.div>
       ) : !insights || insights.length === 0 ? (
-        /* Empty state (design matched) */
         <motion.div
           key="empty"
           initial={{ opacity: 0, y: 6 }}
@@ -343,15 +345,13 @@ export function AiSmartInsights({
             <Sparkles className="h-6 w-6" />
           </div>
           <h3 className="font-headline-sm text-headline-sm font-semibold text-on-surface">
-            No insights generated yet
+            {dict.dashboard.noInsightsTitle}
           </h3>
           <p className="mb-space-md mt-space-xs max-w-md font-body-sm text-body-sm text-outline">
-            Run an automated AI analysis across your cashflow and categories to uncover
-            spending trends, optimization tips, and budget alerts.
+            {dict.dashboard.noInsightsBody}
           </p>
         </motion.div>
       ) : (
-        /* Populated state (1 to 3+ insight items) */
         <motion.div
           key="populated"
           initial={{ opacity: 0 }}
@@ -392,14 +392,14 @@ export function AiSmartInsights({
                       onClick={() => handleDismiss(idx)}
                       className="px-3 py-1.5 font-label-md text-label-md font-medium text-outline transition-colors hover:text-on-surface"
                     >
-                      Dismiss
+                      {dict.common.dismiss}
                     </button>
                     <Link
                       href={href}
                       className={`inline-flex items-center gap-1 px-3 py-1.5 font-label-md text-label-md font-semibold hover:underline ${colorClass}`}
                     >
-                      <span>See details</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <span>{dict.dashboard.seeDetails}</span>
+                      <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                     </Link>
                   </div>
                 </motion.div>

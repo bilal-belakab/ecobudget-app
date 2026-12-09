@@ -6,12 +6,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, ExternalLink, ShieldAlert, X } from "lucide-react";
 
 import { EASE_OUT } from "@/components/motion/primitives";
+import { useLanguage } from "@/context/language-context";
 import {
   alertMessage,
   type BudgetNotification,
 } from "@/context/notification-context";
 
 export function NotificationToast() {
+  const { locale, dict } = useLanguage();
   const [toast, setToast] = useState<BudgetNotification | null>(null);
   const router = useRouter();
 
@@ -46,7 +48,7 @@ export function NotificationToast() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.97 }}
           transition={{ duration: 0.22, ease: EASE_OUT }}
-          className={`fixed bottom-4 left-4 right-4 z-[100] sm:left-auto sm:bottom-6 sm:right-6 sm:w-[360px] max-w-[360px] mx-auto sm:mx-0 overflow-hidden rounded-xl border shadow-2xl ${
+          className={`fixed bottom-4 start-4 end-4 z-[100] sm:start-auto sm:bottom-6 sm:end-6 sm:w-[360px] max-w-[360px] mx-auto sm:mx-0 overflow-hidden rounded-xl border shadow-2xl ${
             isExceeded
               ? "border-error/30 bg-error-container/90 dark:border-error/20 dark:bg-error-container/80"
               : "border-amber-200 bg-amber-100/90 dark:border-amber-200 dark:bg-amber-100"
@@ -73,7 +75,9 @@ export function NotificationToast() {
                     isExceeded ? "text-on-error-container" : "text-amber-800"
                   }`}
                 >
-                  {isExceeded ? "Budget Exceeded!" : "Budget Warning"}
+                  {isExceeded
+                    ? dict.notifications.budgetExceededTitle
+                    : dict.notifications.budgetWarningTitle}
                 </span>
               </div>
               <p
@@ -81,7 +85,7 @@ export function NotificationToast() {
                   isExceeded ? "text-on-error-container/80" : "text-amber-800/80"
                 }`}
               >
-                {alertMessage(toast)}
+                {alertMessage(toast, locale)}
               </p>
               <button
                 type="button"
@@ -99,13 +103,14 @@ export function NotificationToast() {
                 }`}
               >
                 <ExternalLink className="h-3 w-3" />
-                View Transactions
+                {dict.notifications.viewTransactions}
               </button>
             </div>
 
             {/* Close */}
             <button
               type="button"
+              aria-label={dict.common.close}
               onClick={() => setToast(null)}
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors ${
                 isExceeded

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { motion } from "motion/react";
 
 import { EASE_OUT } from "@/components/motion/primitives";
-import { formatAmount } from "@/lib/format";
+import { useLanguage } from "@/context/language-context";
+import { formatAmount, fullMonthName, shortMonthLabel } from "@/lib/format";
 import type { YearlyMonth } from "@/types/finance";
 
 const X0 = 64; // left edge of the plot
@@ -30,6 +31,7 @@ type CashflowChartProps = {
 };
 
 export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
+  const { locale, dict } = useLanguage();
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
   const maxValue = Math.max(0, ...months.flatMap((m) => [m.income, m.expenses]));
   const top = niceMax(maxValue);
@@ -42,23 +44,26 @@ export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
   return (
     <div className="relative h-full w-full">
       {hovered && (
-        <div className="pointer-events-none absolute right-2 top-0 z-10 flex items-center gap-3 rounded-lg border border-outline-variant/25 bg-surface-container-lowest/95 px-2.5 py-1 text-[11px] shadow-sm backdrop-blur-xs">
-          <span className="font-semibold text-on-surface">{hovered.month_name}</span>
+        <div className="pointer-events-none absolute end-2 top-0 z-10 flex items-center gap-3 rounded-lg border border-outline-variant/25 bg-surface-container-lowest/95 px-2.5 py-1 text-[11px] shadow-sm backdrop-blur-xs">
+          <span className="font-semibold text-on-surface">
+            {fullMonthName(hovered.month, locale)}
+          </span>
           <span className="font-metric-tabular tabular-nums text-primary">
-            +{formatAmount(hovered.income)} DZD
+            <span dir="ltr">+{formatAmount(hovered.income)}</span> {dict.common.currency}
           </span>
           <span className="font-metric-tabular tabular-nums text-error">
-            -{formatAmount(hovered.expenses)} DZD
+            <span dir="ltr">-{formatAmount(hovered.expenses)}</span> {dict.common.currency}
           </span>
         </div>
       )}
 
-      <svg
-        viewBox="0 0 640 224"
-        className="h-full w-full overflow-visible"
-        role="img"
-        aria-label="Income and expenses per month"
-      >
+      <div dir="ltr" className="h-full w-full">
+        <svg
+          viewBox="0 0 640 224"
+          className="h-full w-full overflow-visible"
+          role="img"
+          aria-label={dict.dashboard.chartAriaLabel}
+        >
         {/* grid + y labels */}
         {ticks.map((t, i) => {
           const y = BASE - (t / top) * PLOT_H;
@@ -87,6 +92,8 @@ export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
           const expenseH = h(m.expenses);
           const active = m.month === activeMonth;
           const isDimmed = hoveredMonth !== null && hoveredMonth !== m.month;
+          const monthTitle = fullMonthName(m.month, locale);
+          const shortLabel = shortMonthLabel(m.month, locale);
 
           return (
             <g
@@ -117,7 +124,7 @@ export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
                 }}
                 className="fill-primary"
               >
-                <title>{`${m.month_name} — Income: ${formatAmount(m.income)} DZD`}</title>
+                <title>{`${monthTitle} — ${dict.dashboard.chartTooltipIncome}: ${formatAmount(m.income)} ${dict.common.currency}`}</title>
               </motion.rect>
               <motion.rect
                 x={cx + 1}
@@ -132,7 +139,7 @@ export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
                 }}
                 className="fill-error"
               >
-                <title>{`${m.month_name} — Expenses: ${formatAmount(m.expenses)} DZD`}</title>
+                <title>{`${monthTitle} — ${dict.dashboard.chartTooltipExpenses}: ${formatAmount(m.expenses)} ${dict.common.currency}`}</title>
               </motion.rect>
               <text
                 x={cx}
@@ -142,12 +149,13 @@ export function CashflowChart({ months, activeMonth }: CashflowChartProps) {
                   active || hoveredMonth === m.month ? "fill-primary font-bold" : "fill-outline"
                 }`}
               >
-                {m.month_name.slice(0, 3)}
+                {shortLabel}
               </text>
             </g>
           );
         })}
-      </svg>
+        </svg>
+      </div>
     </div>
   );
 }

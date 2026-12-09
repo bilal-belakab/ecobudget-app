@@ -16,8 +16,10 @@ import {
 import { AnimatedModal, SPRING_SNAPPY } from "@/components/motion/primitives";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import { DiscardChangesDialog } from "@/components/ui/discard-changes-dialog";
-import { createTransaction, updateTransaction } from "@/lib/api/transactions";
+import { useLanguage } from "@/context/language-context";
 import { getErrorMessage } from "@/lib/api/client";
+import { createTransaction, updateTransaction } from "@/lib/api/transactions";
+import { formatAmount } from "@/lib/format";
 import type { Category, Transaction, TransactionType } from "@/types/finance";
 
 const QUICK_AMOUNTS = [500, 1000, 2500, 5000];
@@ -49,6 +51,7 @@ export function TransactionModal({
   onClose,
   onSaved,
 }: TransactionModalProps) {
+  const { dict, categoryLabel } = useLanguage();
   const isEdit = transaction !== null;
 
   const [type, setType] = useState<TransactionType>("expense");
@@ -61,13 +64,11 @@ export function TransactionModal({
   const [saving, setSaving] = useState(false);
   const [showDiscard, setShowDiscard] = useState(false);
 
-  // Reset / prefill every time the modal opens
   useEffect(() => {
     if (!open) return;
     if (transaction) {
       setType(transaction.type);
       setAmount(String(Number(transaction.amount)));
-      // older rows have no name yet: their description becomes the name
       setName(transaction.name ?? transaction.description ?? "");
       setDescription(transaction.name ? (transaction.description ?? "") : "");
       setCategoryId(transaction.category?.id ?? "");
@@ -115,7 +116,6 @@ export function TransactionModal({
     }
   }
 
-  // Close on Escape
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -138,7 +138,6 @@ export function TransactionModal({
 
   function changeType(next: TransactionType) {
     setType(next);
-    // the selected category must match the type
     const stillValid = categories.some((c) => c.id === categoryId && c.type === next);
     if (!stillValid) setCategoryId("");
   }
@@ -159,10 +158,10 @@ export function TransactionModal({
     const next: Errors = {};
     const n = Number(amount);
     if (!amount || Number.isNaN(n) || n <= 0) {
-      next.amount = "Please enter an amount greater than 0";
+      next.amount = dict.transactions.amountError;
     }
-    if (!name.trim()) next.name = "Please enter a name";
-    if (!categoryId) next.category = "Please choose a category";
+    if (!name.trim()) next.name = dict.transactions.nameError;
+    if (!categoryId) next.category = dict.transactions.categoryError;
     return next;
   }
 
@@ -179,8 +178,8 @@ export function TransactionModal({
         type,
         amount: Number(amount),
         name: name.trim(),
-        description: description.trim() || undefined, // optional
-        payment_method: "cash", // the app only supports cash
+        description: description.trim() || undefined,
+        payment_method: "cash",
         category_id: categoryId,
       };
       if (transaction) {
@@ -188,7 +187,6 @@ export function TransactionModal({
       } else {
         await createTransaction(payload);
       }
-      // Notify the notification system that data changed
       window.dispatchEvent(new CustomEvent("ecobudget:data-changed", { detail: { type: "transaction" } }));
       onSaved();
       onClose();
@@ -213,17 +211,17 @@ export function TransactionModal({
           <div className="flex items-start justify-between px-4 sm:px-space-lg pb-space-sm pt-4 sm:pt-space-lg">
             <div className="flex flex-col gap-0.5">
               <h2 className="font-headline-md text-xl sm:text-headline-md tracking-tight text-on-surface">
-                {isEdit ? "Edit Transaction" : "Add Transaction"}
+                {isEdit ? dict.transactions.modalEditTitle : dict.transactions.modalAddTitle}
               </h2>
               <p className="font-body-sm text-xs sm:text-body-sm text-outline">
                 {isEdit
-                  ? "Update this entry in your EcoBudget ledger"
-                  : "Record a new cashflow entry into your EcoBudget ledger"}
+                  ? dict.transactions.modalEditSubtitle
+                  : dict.transactions.modalAddSubtitle}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Close dialog"
+              aria-label={dict.common.closeDialog}
               onClick={requestClose}
               disabled={saving}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
@@ -252,7 +250,7 @@ export function TransactionModal({
                 />
               )}
               <ArrowDown className="relative z-10 h-4 w-4" />
-              <span className="relative z-10">Expense</span>
+              <span className="relative z-10">{dict.common.expense}</span>
             </button>
             <button
               type="button"
@@ -271,14 +269,14 @@ export function TransactionModal({
                 />
               )}
               <ArrowUp className="relative z-10 h-4 w-4" />
-              <span className="relative z-10">Income</span>
+              <span className="relative z-10">{dict.common.income}</span>
             </button>
           </div>
 
           {/* Amount */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="transaction-amount" className={labelClass}>
-              Amount *
+              {dict.transactions.amountLabel}
             </label>
             <div
               className={`relative flex items-center rounded-xl px-space-md py-space-sm shadow-inner transition-all ${
@@ -295,18 +293,18 @@ export function TransactionModal({
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
-                className={`w-full bg-transparent text-left font-metric-tabular text-2xl sm:text-headline-display tabular-nums tracking-tight outline-none ${
+                className={`w-full bg-transparent text-start font-metric-tabular text-2xl sm:text-headline-display tabular-nums tracking-tight outline-none ${
                   amountError
                     ? "text-error caret-error placeholder:text-error/40"
                     : "text-on-surface placeholder:text-outline/40"
                 }`}
               />
               <span
-                className={`pl-space-sm pr-1 font-headline-sm text-headline-sm font-bold tracking-tight ${
+                className={`ps-space-sm pe-1 font-headline-sm text-headline-sm font-bold tracking-tight ${
                   amountError ? "text-error" : "text-outline"
                 }`}
               >
-                DZD
+                {dict.common.currency}
               </span>
             </div>
 
@@ -325,7 +323,7 @@ export function TransactionModal({
                   onClick={() => handleAmountChange(String(q))}
                   className="whitespace-nowrap rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm tracking-normal text-on-surface-variant transition-colors hover:bg-surface-container-high"
                 >
-                  {q.toLocaleString("fr-FR").replace(/\s/g, " ")} DZD
+                  {formatAmount(q)} {dict.common.currency}
                 </button>
               ))}
             </div>
@@ -335,7 +333,7 @@ export function TransactionModal({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="transaction-name" className={labelClass}>
-                Name *
+                {dict.transactions.nameLabel}
               </label>
               <span className="font-label-sm text-label-sm text-outline">{name.length}/80</span>
             </div>
@@ -343,7 +341,7 @@ export function TransactionModal({
               id="transaction-name"
               type="text"
               maxLength={80}
-              placeholder="e.g., Carrefour Market, Electric Bill, Salary"
+              placeholder={dict.transactions.namePlaceholder}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -362,10 +360,10 @@ export function TransactionModal({
           {/* Category */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="transaction-category" className={labelClass}>
-              Category *
+              {dict.transactions.categoryLabel}
             </label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-space-md top-1/2 -translate-y-1/2">
+              <span className="pointer-events-none absolute start-space-md top-1/2 -translate-y-1/2">
                 {selectedCategory ? (
                   <CategoryIcon name={selectedCategory.icon} className="h-5 w-5" />
                 ) : null}
@@ -378,20 +376,20 @@ export function TransactionModal({
                   if (errors.category) setErrors((er) => ({ ...er, category: undefined }));
                 }}
                 style={selectedCategory ? { color: selectedCategory.color } : undefined}
-                className={`${fieldClass} appearance-none pr-10 font-label-lg text-label-lg ${
-                  selectedCategory ? "pl-11" : ""
+                className={`${fieldClass} appearance-none pe-10 font-label-lg text-label-lg ${
+                  selectedCategory ? "ps-11" : ""
                 } ${errors.category ? "ring-2 ring-error" : ""}`}
               >
                 <option value="" disabled>
-                  Select category
+                  {dict.common.selectCategory}
                 </option>
                 {typeCategories.map((c) => (
                   <option key={c.id} value={c.id} className="text-on-surface">
-                    {c.name}
+                    {categoryLabel(c.name, c.is_default)}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-space-md top-1/2 h-5 w-5 -translate-y-1/2 text-outline" />
+              <ChevronDown className="pointer-events-none absolute end-space-md top-1/2 h-5 w-5 -translate-y-1/2 text-outline" />
             </div>
             {errors.category && (
               <div className="flex items-center gap-1.5 px-1 text-error">
@@ -405,17 +403,17 @@ export function TransactionModal({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="transaction-description" className={labelClass}>
-                Description
+                {dict.transactions.descriptionLabel}
               </label>
               <span className="font-label-sm text-label-sm text-outline">
-                Optional • {description.length}/200
+                {dict.common.optional} • {description.length}/200
               </span>
             </div>
             <textarea
               id="transaction-description"
               rows={2}
               maxLength={200}
-              placeholder="e.g., Weekly family groceries & supplies"
+              placeholder={dict.transactions.descriptionPlaceholder}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full resize-none rounded-lg bg-surface-container-low px-space-md py-2.5 font-body-md text-body-md text-on-surface shadow-sm outline-none transition-all placeholder:text-outline/70 focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
@@ -437,7 +435,7 @@ export function TransactionModal({
               disabled={saving}
               className="rounded-lg bg-surface-container px-space-md py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high disabled:opacity-50"
             >
-              Cancel
+              {dict.common.cancel}
             </button>
             <button
               type="submit"
@@ -451,7 +449,9 @@ export function TransactionModal({
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              <span>{isEdit ? "Save changes" : "Save Transaction"}</span>
+              <span>
+                {isEdit ? dict.common.saveChanges : dict.transactions.saveTransaction}
+              </span>
             </button>
           </div>
         </form>
