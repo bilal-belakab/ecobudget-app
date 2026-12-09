@@ -10,10 +10,14 @@ export const api = axios.create({
   timeout: 15000,
 });
 
-// Attach the JWT to every request: Authorization: Bearer <token>
+// Attach the JWT and active UI language to every request
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+
+  if (typeof document !== "undefined" && isLocale(document.documentElement.lang)) {
+    config.headers["Accept-Language"] = document.documentElement.lang;
+  }
   return config;
 });
 

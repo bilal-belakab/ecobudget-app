@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/lib/api/client";
 import { getAiInsights } from "@/lib/api/insights";
 import { getTransactionSummary } from "@/lib/api/transactions";
 import { currentMonth, monthLabel } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/types";
 import type {
   AiInsight,
   DashboardSummary,
@@ -70,17 +71,27 @@ export function AiSmartInsights({
   onSelectCurrentMonth,
 }: AiSmartInsightsProps) {
   const { locale, dict, t } = useLanguage();
-  const [insights, setInsights] = useState<AiInsight[] | null>(null);
+  const [insightsState, setInsightsState] = useState<{
+    locale: Locale;
+    items: AiInsight[];
+  } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    locale: Locale;
+    message: string;
+  } | null>(null);
+
+  const insights = insightsState?.locale === locale ? insightsState.items : null;
+  const error = errorState?.locale === locale ? errorState.message : null;
 
   const activeMonth = currentMonth();
   const isCurrentMonth = month === activeMonth;
 
   const handleAnalyze = async () => {
     if (!isCurrentMonth) return;
+    const requestLocale = locale;
     setLoading(true);
-    setError(null);
+    setErrorState(null);
 
     try {
       const [budgetsRes, txSummaryRes] = await Promise.allSettled([
@@ -97,26 +108,32 @@ export function AiSmartInsights({
 
       const result = await getAiInsights({
         month,
-        language: locale,
+        language: requestLocale,
         transactions,
         budgets,
         goals,
         summary: summary ?? undefined,
       });
 
-      setInsights(result);
+      setInsightsState({ locale: requestLocale, items: result });
     } catch (err) {
-      setError(
-        getErrorMessage(err, dict.dashboard.insightsErrorFallback)
-      );
+      setErrorState({
+        locale: requestLocale,
+        message: getErrorMessage(err, dict.dashboard.insightsErrorFallback),
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleDismiss = (indexToDismiss: number) => {
-    setInsights((prev) =>
-      prev ? prev.filter((_, idx) => idx !== indexToDismiss) : null
+    setInsightsState((prev) =>
+      prev && prev.locale === locale
+        ? {
+            locale,
+            items: prev.items.filter((_, idx) => idx !== indexToDismiss),
+          }
+        : null
     );
   };
 
@@ -325,7 +342,7 @@ export function AiSmartInsights({
             </button>
             <button
               type="button"
-              onClick={() => setError(null)}
+              onClick={() => setErrorState(null)}
               className="h-9 rounded-xl bg-surface-container px-space-md font-label-md text-on-surface transition-colors hover:bg-surface-container-high"
             >
               {dict.common.dismiss}
@@ -378,10 +395,10 @@ export function AiSmartInsights({
                     <div className="flex items-center justify-between">
                       {renderBadge(insight.type)}
                     </div>
-                    <h3 className="mt-space-xs font-headline-sm text-[15px] font-semibold text-on-surface">
+                    <h3 dir="auto" className="mt-space-xs font-headline-sm text-[15px] font-semibold text-on-surface">
                       {insight.title}
                     </h3>
-                    <p className="font-body-sm text-on-surface-variant">
+                    <p dir="auto" className="font-body-sm text-on-surface-variant">
                       <FormattedMessage text={insight.message} />
                     </p>
                   </div>
